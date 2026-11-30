@@ -96,6 +96,27 @@ jobs:
         with:
           fetch-depth: 0
 
+      # A release must hold the release before it. The previous release tag (every v-and-three-numbers
+      # tag counts, pre-releases included) must be in the history of the commit being tagged, or the run
+      # stops here and names it, before anything is built or attached. A release built on the one before
+      # last would take back the last one's fixes.
+      - name: The previous release tag is in this commit's history
+        shell: bash
+        run: |
+          set -euo pipefail
+          prev="$(git tag -l 'v*' | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/' \
+            | { cat; printf '%s\n' "${TAG}"; } | sort -u -V \
+            | awk -v t="${TAG}" '$0 == t { print p; exit } { p = $0 }')"
+          if [ -z "${prev}" ]; then
+            echo "no release tag before ${TAG}: nothing to check"
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor "${prev}" "${GITHUB_SHA}"; then
+            echo "::error::refusing ${TAG}: the previous release tag ${prev} is not in the history of the commit being tagged; build ${TAG} on ${prev}"
+            exit 1
+          fi
+          echo "the previous release tag ${prev} is in the history of ${GITHUB_SHA}"
+
       - name: Check route list and PAK builder version
         shell: pwsh
         run: |
