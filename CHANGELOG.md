@@ -2,6 +2,17 @@
 
 > [SurvivalServers.com](https://www.survivalservers.com/services/game_servers/windrose/?utm_source=github&utm_medium=changelog&utm_campaign=windrose_plus) runs Windrose servers with Windrose+ installed.
 
+## [1.3.31] - 2026-12-01
+
+### Changed
+
+- **Plainer words in the dashboard, the Sea Chart, the console answers and the installer.** Tabs and headings are in sentence case, the server shows as Online or Offline, the login box has a label and a Log in button, and every error says what happened and what to do next. If a script of yours reads a console answer, check it against the new [command list](docs/commands.md). The `wp.tp` answer is unchanged.
+- **The Sea Chart's Layers panel closes with an X,** like the Items and Search panels.
+
+### Fixed
+
+- **Building the Sea Chart map or the item catalog never deletes files outside its own temporary folder.** If that folder holds a link to another folder, only the link is removed.
+
 ## [1.3.30] - 2026-11-15
 
 ### Security
