@@ -774,7 +774,7 @@ if ($hasCT) {
 
     if (-not (Test-Path -LiteralPath $retocDir)) {
         if (-not $retocExe) {
-            Write-Error "retoc.exe not found at tools\bin\retoc.exe. Antivirus often quarantines retoc/repak as a false positive on Rust UE pak tools. Add an exclusion for the windrose_plus folder in Defender/your AV, then re-extract WindrosePlus.zip over the existing install."
+            Write-Error "retoc.exe not found at tools\bin\retoc.exe. Antivirus often quarantines retoc/repak as a false positive on Rust UE pak tools. Re-extract WindrosePlus.zip over the existing install."
             exit 2
         }
         $utocPath = $gamePak -replace '\.pak$', '.utoc'
@@ -960,7 +960,7 @@ if ($hasCT) {
             # retoc writes .utoc + .ucas + a small stub .pak, and the _P suffix
             # gives it a higher mount order than the game container.
             if (-not $retocExe) {
-                Write-Error "retoc.exe not found at tools\bin\retoc.exe. It is required to build the CurveTable container. Reinstall WindrosePlus, and if antivirus quarantined it add an exclusion for the windrose_plus folder."
+                Write-Error "retoc.exe not found at tools\bin\retoc.exe. It is required to build the CurveTable container. Reinstall WindrosePlus."
                 exit 2
             }
             if (-not (Test-CurveTableContainerWritable -PaksDir $paksDir)) {
