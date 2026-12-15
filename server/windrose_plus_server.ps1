@@ -1117,6 +1117,9 @@ function Get-RconWorkerDiagnostic($spoolDir, $cmdPath) {
 # page edited on the server keeps working). Styles may be inline: the pages and
 # the map library set style attributes. Pictures may also be data: URLs (the map
 # library uses one). frame-src is for the dashboard's embedded Sea Chart.
+# Never insert owner, player or game text into a page before this hashes it:
+# a script hidden in that text would then be allowed by its own hash. The only
+# text put into a page before hashing is the fixed login error sentences.
 $script:PageCspCache = @{}
 function Get-PageCsp([string]$html) {
     $hashes = New-Object System.Collections.Generic.List[string]
