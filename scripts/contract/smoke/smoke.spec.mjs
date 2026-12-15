@@ -35,6 +35,15 @@ const pages = [
   },
 ];
 
+// Every page says what it may load (Content-Security-Policy) and that files are only the type they are sent as
+// (nosniff). A script or style the policy leaves out shows up as a console error, which the tests below fail on.
+function expectPageHeaders(answer) {
+  const headers = answer.headers();
+  expect(headers['content-security-policy'] || '', 'the page has a Content-Security-Policy').toContain("default-src 'none'");
+  expect(headers['content-security-policy'] || '', 'scripts only from the server or by hash').not.toMatch(/script-src[^;]*'unsafe-(inline|eval)'/);
+  expect(headers['x-content-type-options'] || '', 'nosniff').toBe('nosniff');
+}
+
 async function logIn(context, baseURL) {
   const answer = await context.request.post(`${baseURL}/login`, {
     form: { password: PASSWORD }, maxRedirects: 0,
@@ -65,7 +74,8 @@ for (let round = 1; round <= ROUNDS; round++) {
           if (!/ERR_ABORTED/.test(why)) problems.push(`request failed: ${r.url()} ${why}`);
         });
 
-        await page.goto(p.path, { waitUntil: 'load' });
+        const answer = await page.goto(p.path, { waitUntil: 'load' });
+        expectPageHeaders(answer);
         await p.ready(page);
         await page.waitForTimeout(1500);
 
@@ -79,6 +89,25 @@ for (let round = 1; round <= ROUNDS; round++) {
     }
   }
 }
+
+// The login page, and a wrong password's answer, under the same policy; a data answer carries nosniff too.
+test('login page and data answers: policy and nosniff', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', (e) => problems.push(`script error: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error' && !/favicon\.ico/.test((m.location() && m.location().url) || '')) problems.push(`console error: ${m.text()}`); });
+  const answer = await page.goto('/login', { waitUntil: 'load' });
+  expectPageHeaders(answer);
+  await expect(page.locator('#password')).toBeVisible({ timeout: 20000 });
+  await page.fill('#password', 'not-the-password');
+  await page.locator('button[type=submit]').click();
+  await expect(page.locator('.error')).toContainText('Wrong password', { timeout: 20000 });
+  expect(problems, 'errors on the login page').toEqual([]);
+  const health = await context.request.get(`${baseURL}/api/health`);
+  expect(health.headers()['x-content-type-options'] || '', 'nosniff on a data answer').toBe('nosniff');
+  await context.close();
+});
 
 // Every stat key in a real catalog (scripts/contract/stat-labels.json) gets its listed label from the page's own
 // rules too (readableStatName, used for catalogs built before the builder wrote labels). No browser needed.

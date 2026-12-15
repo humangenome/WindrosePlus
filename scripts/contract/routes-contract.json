@@ -9,7 +9,11 @@
         "type": "html",
         "contains": [
           "name=\"password\""
-        ]
+        ],
+        "headers_contain": {
+          "Content-Security-Policy": "default-src 'none'; script-src 'self';",
+          "X-Content-Type-Options": "nosniff"
+        }
       },
       {
         "request": "POST /login",
@@ -61,6 +65,9 @@
         "login": "none",
         "status": 200,
         "type": "json",
+        "headers_contain": {
+          "X-Content-Type-Options": "nosniff"
+        },
         "fields": [
           "status",
           "version",
@@ -135,7 +142,11 @@
         "request": "GET /public-map?token={token}",
         "login": "none",
         "status": 200,
-        "type": "html"
+        "type": "html",
+        "headers_contain": {
+          "Content-Security-Policy": "script-src 'self' 'sha256-",
+          "X-Content-Type-Options": "nosniff"
+        }
       }
     ],
     "/api/public/livemap": [
@@ -577,7 +588,11 @@
         "request": "GET /",
         "login": "cookie",
         "status": 200,
-        "type": "html"
+        "type": "html",
+        "headers_contain": {
+          "Content-Security-Policy": "script-src 'self' 'sha256-",
+          "X-Content-Type-Options": "nosniff"
+        }
       }
     ],
     "/livemap": [

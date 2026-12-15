@@ -1111,8 +1111,34 @@ function Get-RconWorkerDiagnostic($spoolDir, $cmdPath) {
     return "No answer after 25 seconds. Windrose+ picked up the command but didn't answer. Check whether it ran before you send it again.$detail"
 }
 
+# Content-Security-Policy for a page: the browser loads nothing the page does
+# not list. Scripts come only from this server or are the page's own inline
+# blocks, each allowed by its SHA-256, read from the page as it is sent (so a
+# page edited on the server keeps working). Styles may be inline: the pages and
+# the map library set style attributes. Pictures may also be data: URLs (the map
+# library uses one). frame-src is for the dashboard's embedded Sea Chart.
+$script:PageCspCache = @{}
+function Get-PageCsp([string]$html) {
+    $hashes = New-Object System.Collections.Generic.List[string]
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        foreach ($m in [regex]::Matches($html, '(?is)<script\b(?![^>]*\bsrc\s*=)[^>]*>(.*?)</script\s*>')) {
+            # The browser hashes the script text after turning CRLF and a lone CR into LF.
+            $text = $m.Groups[1].Value.Replace("`r`n", "`n").Replace("`r", "`n")
+            $token = "'sha256-" + [Convert]::ToBase64String($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text))) + "'"
+            if (-not $hashes.Contains($token)) { $hashes.Add($token) }
+        }
+    } finally {
+        $sha.Dispose()
+    }
+    $scriptSrc = "'self'"
+    if ($hashes.Count -gt 0) { $scriptSrc = $scriptSrc + " " + ($hashes -join " ") }
+    return "default-src 'none'; script-src $scriptSrc; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'"
+}
+
 function Send-Html($context, $html, $statusCode = 200) {
     $buffer = [System.Text.Encoding]::UTF8.GetBytes($html)
+    $context.Response.Headers.Add("Content-Security-Policy", (Get-PageCsp $html))
     $context.Response.StatusCode = $statusCode
     $context.Response.ContentType = "text/html; charset=utf-8"
     $context.Response.ContentLength64 = $buffer.Length
@@ -1150,14 +1176,27 @@ function Send-File($context, $filePath) {
     if (-not $context.Response.Headers["Cache-Control"]) { $context.Response.Headers.Add("Cache-Control", "no-cache") }
     $context.Response.Headers.Add("ETag", $etag)
     $context.Response.Headers.Add("Last-Modified", $info.LastWriteTimeUtc.ToString("r"))
+    $ext = [System.IO.Path]::GetExtension($filePath).ToLower()
+    $content = $null
+    if ($ext -eq ".html") {
+        # A page carries its policy on a 304 too; worked out once per version of the file.
+        $cached = $script:PageCspCache[$filePath]
+        if ($cached -and $cached.ETag -eq $etag) {
+            $csp = $cached.Csp
+        } else {
+            $content = [System.IO.File]::ReadAllBytes($filePath)
+            $csp = Get-PageCsp ([System.Text.Encoding]::UTF8.GetString($content))
+            $script:PageCspCache[$filePath] = @{ ETag = $etag; Csp = $csp }
+        }
+        $context.Response.Headers.Add("Content-Security-Policy", $csp)
+    }
     $ifNoneMatch = [string]$context.Request.Headers["If-None-Match"]
     if ($ifNoneMatch -and (@($ifNoneMatch -split ",\s*") -contains $etag)) {
         $context.Response.StatusCode = 304
         $context.Response.Close()
         return
     }
-    $content = [System.IO.File]::ReadAllBytes($filePath)
-    $ext = [System.IO.Path]::GetExtension($filePath).ToLower()
+    if ($null -eq $content) { $content = [System.IO.File]::ReadAllBytes($filePath) }
     $mimeTypes = @{
         ".html" = "text/html"; ".css" = "text/css"; ".js" = "application/javascript"
         ".json" = "application/json"; ".png" = "image/png"; ".jpg" = "image/jpeg"
@@ -1287,6 +1326,8 @@ try {
             Invoke-GameWatch
         }
         $context = $contextTask.GetAwaiter().GetResult()
+        # Every answer: the browser takes each file as the type it is sent with.
+        $context.Response.Headers.Add("X-Content-Type-Options", "nosniff")
         $path = $context.Request.Url.AbsolutePath.TrimEnd("/")
         $method = $context.Request.HttpMethod
 
