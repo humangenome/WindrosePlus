@@ -41,7 +41,7 @@ API.registerHookWhenAvailable(
 )
 ```
 
-These debug commands look for functions that run before an item is opened or moved. The dashboard refuses `wp.peek`; run it from a tool on the server through the command files in `windrose_plus_data\rcon`.
+These debug commands look for functions that run before an item is opened or moved. The dashboard refuses `wp.peek`; run it through the [command files](../commands.md#command-files) on the server.
 
 ```text
 wp.inspect R5BuildingCenterStorageComponent

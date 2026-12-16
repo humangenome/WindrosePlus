@@ -671,7 +671,7 @@ R5GameMode Settings:
 
 ### wp.probe_player
 
-Dump all name-related properties from R5PlayerState, PlayerController, and R5Character for connected players. Used for reverse-engineering player identity fields. Players' network addresses and account IDs are left out of the answer unless `show_player_ids` is `true` in the [debug settings](config-reference.md#debug). The web dashboard and `POST /api/rcon` refuse this command (HTTP 403), because it can read players' account IDs. A tool on the server itself can still run it through the command files in `windrose_plus_data\rcon`.
+Dump all name-related properties from R5PlayerState, PlayerController, and R5Character for connected players. Used for reverse-engineering player identity fields. Players' network addresses and account IDs are left out of the answer unless `show_player_ids` is `true` in the [debug settings](config-reference.md#debug). The web dashboard and `POST /api/rcon` refuse this command (HTTP 403), because it can read players' account IDs. A program on the server itself can still run it through the [command files](#command-files).
 
 ```
 Usage: wp.probe_player
@@ -723,7 +723,7 @@ R5BuildingCenterStorageComponent functions matching "transfer":
 
 ### wp.peek
 
-Read a single property on the first valid instance of a type. The answer starts with the raw value; for an object it also lists the text, class and sub-fields UE4SS can read from it. Players' network addresses and account IDs are left out of the answer unless `show_player_ids` is `true` in the [debug settings](config-reference.md#debug). The web dashboard and `POST /api/rcon` refuse this command (HTTP 403), because it can read players' account IDs. A tool on the server itself can still run it through the command files in `windrose_plus_data\rcon`.
+Read a single property on the first valid instance of a type. The answer starts with the raw value; for an object it also lists the text, class and sub-fields UE4SS can read from it. Players' network addresses and account IDs are left out of the answer unless `show_player_ids` is `true` in the [debug settings](config-reference.md#debug). The web dashboard and `POST /api/rcon` refuse this command (HTTP 403), because it can read players' account IDs. A program on the server itself can still run it through the [command files](#command-files).
 
 ```
 Usage: wp.peek <TypeName> <PropertyName>
@@ -878,7 +878,7 @@ Windrose dedicated servers don't answer standard server queries, so external too
 
 ### POST /api/rcon
 
-Run a console command. An answer can take up to 25 seconds; after that you get HTTP 504. `wp.peek` and `wp.probe_player` are refused here (HTTP 403), because they can read players' account IDs. A tool on the server itself can still run them through the command files in `windrose_plus_data\rcon`.
+Run a console command. An answer can take up to 25 seconds; after that you get HTTP 504. `wp.peek` and `wp.probe_player` are refused here (HTTP 403), because they can read players' account IDs. A program on the server itself can still run them through the [command files](#command-files).
 
 **Request body** (JSON):
 ```json
@@ -901,3 +901,36 @@ From a batch file or the Command Prompt:
 ```bat
 curl -X POST http://localhost:8780/api/rcon -H "X-RCON-Password: your_rcon_password" -H "Content-Type: application/json" -d "{\"command\": \"wp.status\"}"
 ```
+
+## Command files
+
+A program on the server itself can run commands without the dashboard, `wp.peek` and `wp.probe_player` included. In `windrose_plus_data\rcon`:
+
+1. Write the command to `cmd_<id>.json`. The id can hold letters, digits, `_` and `-`. Don't start it with `ps_`: those are the dashboard's.
+2. Add a line with that file's name to `pending_commands.txt`.
+3. Read the answer from `res_<id>.json` and delete that file.
+
+`cmd_mytool_1.json`:
+
+```json
+{
+    "id": "mytool_1",
+    "command": "wp.status",
+    "args": [],
+    "password": "your_rcon_password",
+    "timestamp": 1792000000
+}
+```
+
+`res_mytool_1.json`:
+
+```json
+{
+    "id": "mytool_1",
+    "status": "ok",
+    "message": "Players: 3\nLoot: 2x\nXP: 3x\nWindrose+ v1.3.31",
+    "timestamp": 1792000002
+}
+```
+
+`timestamp` is the Unix time you wrote the file. A command more than 30 seconds old doesn't run. The mod looks for new files every 2 seconds, about every 6 with nobody online.
