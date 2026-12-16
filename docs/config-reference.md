@@ -1,54 +1,53 @@
-# Windrose+ Configuration Reference
+# Windrose+ configuration reference
 
-Windrose+ uses `windrose_plus.json` for everyday settings and optional `.ini` files for advanced game-balance overrides. Start with `windrose_plus.json` unless you specifically need one of the advanced tuning tables below.
+Everyday settings are in `windrose_plus.json`. The `.ini` files change the game's own numbers (player stats, weapons, food, gear, creatures) and are optional. All of them go in your server folder, next to `WindroseServer.exe`.
+
+To use an `.ini` file, copy its `.default.ini` from `windrose_plus\config\` to your server folder, drop `.default` from the name and keep only the lines you want to change.
 
 | File | Purpose |
 |------|---------|
-| `windrose_plus.json` | Basic settings: multipliers, RCON, admins |
-| `windrose_plus.ini` | Advanced settings: player stats, talents, combat |
-| `windrose_plus.weapons.ini` | Per-weapon damage, crit, posture, special effects |
+| `windrose_plus.json` | Multipliers, password, dashboard, Sea Chart |
+| `windrose_plus.ini` | Player stats, talents, co-op scaling, swimming, rest bonuses |
+| `windrose_plus.weapons.ini` | Weapon damage, attack power, posture, special effects |
 | `windrose_plus.food.ini` | Food buffs, consumables, alchemy items |
 | `windrose_plus.gear.ini` | Armor sets, set bonuses, jewelry |
-| `windrose_plus.entities.ini` | Land and naval entity base stats |
-| `windrose_plus.harvest.ini` | Per-resource harvest yield overrides (wood, stone, ore, etc.) |
+| `windrose_plus.entities.ini` | Creature, enemy and boss stats, on land and at sea |
+| `windrose_plus.harvest.ini` | Yield per resource (wood, stone, ore) |
 
 ---
 
-## windrose_plus.json (Basic Config)
+## windrose_plus.json
 
-This file is created automatically on first start. Edit it for common server-owner changes.
+Windrose+ creates this file the first time the server starts. The examples below each show one section: add it to the file you have, don't replace the file with it.
 
 ### multipliers
 
-Global server multipliers. `1.0` = default, `2.0` = double, `0.5` = half. These are baked into `WindrosePlus_Multipliers_P.pak` by the PAK builder, so an edit needs a rebuild before the next launch; `StartWindrosePlusServer.bat` does that for you.
+`1.0` = default, `2.0` = double, `0.5` = half. They apply at the next start through `StartWindrosePlusServer.bat`, which builds them into `R5\Content\Paks\WindrosePlus_Multipliers_P.pak`.
 
-Multipliers belong in this file, not in `windrose_plus.ini`. A `[Multipliers]` section in the INI is ignored with a warning so the in-game `wp.config` output cannot disagree with what was actually applied.
+Multipliers belong in this file, not in `windrose_plus.ini`: a `[Multipliers]` section there is ignored.
 
 | Key | Default | Description |
 |-----|---------|-------------|
 | `loot` | `1` | Loot drop quantity from chests / containers / enemies. Equipment drops are excluded so gear can't be duplicated. Use `harvest_yield` for resource nodes. |
-| `xp` | `1` | Experience gain. Faster leveling means more talent/stat point payouts; that's the natural game progression, not a separate multiplier. |
-| `craft_efficiency` | `1` | Crafting efficiency. Higher = cheaper recipes (`2.0` = half cost, `0.5` = double cost). The legacy key `craft_cost` is still accepted with identical semantics for backward compatibility. |
+| `xp` | `1` | Experience gain. Characters and ships level faster, so talent and stat points come sooner. |
+| `craft_efficiency` | `1` | Crafting efficiency. Higher = cheaper recipes (`2.0` = half cost, `0.5` = double cost). The old name `craft_cost` still works and means the same. |
 | `cooking_speed` | `1` | Cooking / fermentation / smelting speed (`2.0` = twice as fast). |
-| `harvest_yield` | `1` | Resource node yield (berries, ore, wood, herbs, etc.). Scales `Amount.Min`/`Max` per node; minimum stays at `1` after rounding. For per-resource overrides (e.g. wood-only), see the [windrose_plus.harvest.ini](#windrose_plusharvestini-per-resource-yield) section below. |
-| `stack_size` | `1` | Disabled/no-op. Kept only so old configs still parse; changing it does not change item stacks. |
-| `crop_speed` | `1` | Disabled/no-op. Kept only so old configs still parse; changing it does not change crop timing. |
-| `weight` | `1` | Disabled/no-op. Kept only so old configs still parse; changing it does not change item weight. |
-| `inventory_size` | `1` | Disabled/no-op. Kept only so old configs still parse; changing it does not change slot counts. |
-| `points_per_level` | `1` | Disabled/no-op. Kept only so old configs still parse; changing it does not grant points. |
+| `harvest_yield` | `1` | Resource node yield (berries, ore, wood, herbs). Never less than 1 per drop. For one resource only, such as wood, see [windrose_plus.harvest.ini](#windrose_plusharvestini-per-resource-yield). |
+| `stack_size` | `1` | Not applied. Kept so older files still load. |
+| `crop_speed` | `1` | Not applied. Kept so older files still load. |
+| `weight` | `1` | Not applied. Kept so older files still load. |
+| `inventory_size` | `1` | Not applied. Kept so older files still load. |
+| `points_per_level` | `1` | Not applied. Kept so older files still load. |
 
 Save-safety notes:
 
-- `inventory_size`, `stack_size`, and `weight` are disabled because inventory-affecting changes can become part of player save state after login/save and can crash Windrose's inventory validator.
-- `crop_speed` is disabled because non-default crop timing can crash Windrose's crop validator.
-- `points_per_level` is disabled because changing progression rewards can create `RewardLevel < CurrentLevel` character-save crashes. The dashboard Character Repair page can repair the known no-spend drift case from a zipped local `SaveProfiles` folder.
-- Disabled keys are ignored by the PAK builder and dashboard PAK-status check. They do not trigger generated multiplier PAK output.
-- `xp` is ratcheted: once a value above `1` has been built, lowering it is refused because the shrunken reward curve can lock existing characters out on next login. Back up `SaveProfiles`, then either delete `windrose_plus_data\.windroseplus_multiplier_history.json` or set `WINDROSEPLUS_ALLOW_DOWNGRADE=1` for one build.
-- To keep Windrose+ runtime features but disable generated multiplier PAKs, set `WINDROSEPLUS_DISABLE_MULTIPLIER_PAK=1` before `StartWindrosePlusServer.bat`. This removes/skips `R5\Content\Paks\WindrosePlus_Multipliers_P.pak` and `windrose_plus_data\.windroseplus_multiplier_history.json`. JSON and harvest multipliers will not apply while the switch is set.
-- To fully disable Windrose+ during recovery testing, stop the server, rename `R5\Binaries\Win64\dwmapi.dll`, delete or move `R5\Content\Paks\WindrosePlus_Multipliers_P.pak` and all three parts of the CurveTable container (`WindrosePlus_CurveTables_P.pak`, `.utoc`, `.ucas`), then delete `windrose_plus_data\.windroseplus_build.hash`.
-
-- Another installed PAK that edits inventory assets: Windrose+ refuses to build a high-risk multiplier PAK beside it and removes the existing generated one on that failure, unless `WINDROSEPLUS_ALLOW_PAK_CONFLICTS=1` is set.
-- After a bad inventory-affecting PAK: restore a save backup from before the change, confirm the character can join, then re-enable PAK overrides one at a time. Removing settings from `windrose_plus.json` alone is not enough, because UE4SS and existing PAK overrides can still load.
+- `inventory_size`, `stack_size` and `weight` are not applied because the change ends up in players' saves, and the game can crash when it checks them.
+- `crop_speed` is not applied because the game can crash when it checks crops with another growth time.
+- `points_per_level` is not applied because it can leave a character that crashes the server on join (`RewardLevel < CurrentLevel`).
+- `xp` can go up but not down. Once a value above `1` has been built, a lower one stops the build and `StartWindrosePlusServer.bat` doesn't start the server, because existing characters could be locked out on their next login. To lower it anyway, back up `SaveProfiles`, then either delete `windrose_plus_data\.windroseplus_multiplier_history.json` or set `WINDROSEPLUS_ALLOW_DOWNGRADE=1` for one build.
+- To run Windrose+ without multipliers, type `set WINDROSEPLUS_DISABLE_MULTIPLIER_PAK=1` in a Command Prompt and start `StartWindrosePlusServer.bat` from the same window. It deletes `R5\Content\Paks\WindrosePlus_Multipliers_P.pak` and `windrose_plus_data\.windroseplus_multiplier_history.json`. No multiplier applies while the switch is set, the ones in `windrose_plus.harvest.ini` included.
+- To start the server without Windrose+, stop it, rename `R5\Binaries\Win64\dwmapi.dll`, delete or move `R5\Content\Paks\WindrosePlus_Multipliers_P.pak` and all three parts of the CurveTable container (`WindrosePlus_CurveTables_P.pak`, `.utoc`, `.ucas`), then delete `windrose_plus_data\.windroseplus_build.hash` and start `WindroseServer.exe` yourself.
+- If another mod's PAK damaged a character's inventory, restore a save backup from before that PAK, check that the character can join, then put PAKs back one at a time. Removing settings from `windrose_plus.json` is not enough: PAK files already in `R5\Content\Paks` still load.
 
 Example:
 
@@ -70,13 +69,13 @@ Remote console. The password is read live: a new one works for the next command 
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `enabled` | `false` | Enable the RCON listener. |
+| `enabled` | `false` | Turns the console on. The file Windrose+ creates has `true`. |
 | `port` | `27320` | Not used. RCON goes through the dashboard's HTTP API (`POST /api/rcon`); the key is kept so older config files still load. |
-| `password` | `""` | RCON password, also the dashboard login and the `X-RCON-Password` header value for scripts. Blank (or `changeme`) disables RCON and the dashboard login. |
+| `password` | `""` | RCON password, also the dashboard login and the `X-RCON-Password` header value for scripts. The file Windrose+ creates has `changeme`. With a blank password or `changeme` the console stays off and the dashboard lets nobody in. |
 
 ### query
 
-The status file: the player list and server status written to `windrose_plus_data\server_status.json` and served at `/api/status`, so bots and monitoring tools can read your player count. It does not make the server answer server-browser queries.
+The status file: the player list and server status written to `windrose_plus_data\server_status.json` and served at `/api/status`, so bots and monitoring tools can read your player count. It does not make the server answer server-browser queries. These apply when the server starts.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -92,7 +91,7 @@ The status file: the player list and server status written to `windrose_plus_dat
 
 ### poiscan
 
-Background scan that builds your own point-of-interest overlay for the Sea Chart.
+The scan that finds points of interest for the Sea Chart. These apply when the server starts.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -101,12 +100,12 @@ Background scan that builds your own point-of-interest overlay for the Sea Chart
 
 ### server
 
-Dashboard listener settings.
+Where the dashboard listens. `http_port` and `bind_ip` apply when you restart the dashboard.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `http_port` | `8780` | Dashboard/API HTTP port. You can also pass `-Port` to `start_dashboard.bat`. |
-| `bind_ip` | `""` | Optional IP address to bind the dashboard to on multi-IP hosts. Empty means all interfaces when elevated, with localhost fallback. You can also pass `-BindIp` to `start_dashboard.bat`. |
+| `http_port` | `8780` | The dashboard's port. You can also pass `-Port` to `start_dashboard.bat`. |
+| `bind_ip` | `""` | The one IP address to use on a server with several. Empty means every address when the dashboard runs as Administrator, and only the server itself (localhost) when it doesn't. You can also pass `-BindIp` to `start_dashboard.bat`. |
 | `trust_loopback` | `false` | Let requests from the server machine itself skip the dashboard login. Only for a reverse proxy on the same machine that does its own login; anything else on the machine (another program, a web page open in a browser there) would get full RCON access. `WINDROSEPLUS_TRUST_LOOPBACK=1` does the same. Before v1.3.18 this was always on. |
 | `stop_with_game` | `false` | For a host or control panel that starts the dashboard together with the game: the dashboard stops itself once the game has not been running from its server folder for 10 minutes, so a game that crashed or exited on its own does not leave the dashboard running on its port. It never stops in its first 10 minutes, or while it cannot tell whether the game is running. `WINDROSEPLUS_STOP_WITH_GAME=1` does the same. |
 
@@ -123,7 +122,7 @@ Example:
 
 ### livemap
 
-Live map writer and public Sea Chart settings.
+The Sea Chart's live data and the public map. `public.enabled` and `public.token` apply right away, the rest when the server starts.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -161,7 +160,11 @@ The Sea Chart's item catalog is built on the server from the game's own data fil
 }
 ```
 
-Run it by hand with `windrose_plus\tools\WindrosePlus-BuildCatalog.ps1 -GameDir <server folder> -Force`.
+To rebuild it by hand, run this in PowerShell with your own server folder:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\WindroseServer\windrose_plus\tools\WindrosePlus-BuildCatalog.ps1" -GameDir "C:\WindroseServer" -Force
+```
 
 ### events
 
@@ -190,18 +193,17 @@ Run it by hand with `windrose_plus\tools\WindrosePlus-BuildCatalog.ps1 -GameDir 
 
 ---
 
-## windrose_plus.harvest.ini (Per-Resource Yield)
+## windrose_plus.harvest.ini (per-resource yield)
 
-Optional file. Adds per-resource multipliers for harvest yield, stacking
-multiplicatively on top of `multipliers.harvest_yield` from `windrose_plus.json`:
+Optional file. Each value multiplies `multipliers.harvest_yield` from
+`windrose_plus.json` for one resource:
 
 ```text
 final_yield = harvest_yield * <per-resource value>
 ```
 
-Default `1.0` for every key means "use `harvest_yield` only, no override".
-Drop a value to scale only that resource family. Wood-only example
-(everything else stays at vanilla, wood drops 5x):
+`1.0` means `harvest_yield` only. This file makes wood drop 5x and leaves
+everything else alone:
 
 ```ini
 [Resources]
@@ -219,59 +221,37 @@ CopperOre   = 0.5   ; copper drops 2.0 * 0.5 = 1x (back to vanilla)
 
 ### [Resources]
 
-Keys are UE asset family names. The matcher reads the
-`Resource_<Name>_T<digit>` token from each loot entry's path
-(e.g. `DA_DID_Resource_Wood_T01` -> `Wood`). Case-insensitive: `Wood`,
-`wood`, and `WOOD` all match.
+Keys are the resource names in the game's files, such as `Wood` in
+`DA_DID_Resource_Wood_T01`. Upper and lower case don't matter.
 
 | Key | Default | Where it applies |
 |-----|---------|------------------|
-| `Wood` | `1.0` | Tree drops, resource-spawner tree collections, and `SegmentTreesAndMineralDestroy` contextual scores |
-| `Bark` | `1.0` | Higher-tier tree drops |
+| `Wood` | `1.0` | Trees |
+| `Bark` | `1.0` | Higher-tier trees |
 | `FiberPlant` | `1.0` | Grasses, agave, hemp, flax bushes |
 | `Stone` | `1.0` | Stone outcrops |
 | `Clay` | `1.0` | Clay deposits |
 | `Sulfur` | `1.0` | Sulfur outcrops |
-| `CopperOre` | `1.0` | Surface copper nodes + `CopperCaves_DigVolumesDestroy` |
-| `Iron` | `1.0` | `IronCaverns_DigVolumesDestroy` |
+| `CopperOre` | `1.0` | Copper on the surface and in copper caves |
+| `Iron` | `1.0` | Iron in iron caverns |
 | `Coal` | `1.0` | Charcoal from burnt trees and logs. The game shows the item as Charcoal; its files call it Coal. |
 | `Hardwood` | `1.0` | Divi logs and stumps |
 | `Salt` | `1.0` | Salt deposits |
 | `Fat` | `1.0` | Animal fat from a few gathered containers. Creature drops are not affected. |
 
-Unknown family names in the INI are silently ignored. Unknown families on
-in-game loot entries fall through to `harvest_yield` only.
-
-Edits to this file trigger a PAK rebuild on the next launch via
-`StartWindrosePlusServer.bat`, the same way the other type-specific INIs
-do.
+A name that matches nothing in the game's files has no effect, and the build
+names it in a warning. Resources that are not in this list use `harvest_yield`
+only. Changes apply at the next start through `StartWindrosePlusServer.bat`.
 
 ---
 
-## windrose_plus.ini (Main Config)
+## windrose_plus.ini
 
-Everything in this file and in the type-specific INIs (`.weapons`, `.food`, `.gear`, `.entities`) is applied by patching the game's CurveTable assets and shipping them back as an override. **This requires Windrose+ v1.3.16 or newer.** Up to v1.3.15 the override was written as a legacy `.pak`; Windrose ships those assets in an IoStore container and UE5 resolves them from the container, so the patch was built and byte-verified but never reached the running game. On v1.3.16+ the override is written as an IoStore container (`WindrosePlus_CurveTables_P.utoc` / `.ucas` / `.pak`), which does take precedence.
+This file and `.weapons`, `.food`, `.gear` and `.entities` change the game's CurveTables. `StartWindrosePlusServer.bat` builds them into three files in `R5\Content\Paks`: `WindrosePlus_CurveTables_P.utoc`, `.ucas` and `.pak`. The files can't be replaced while the server is running, so stop the server fully and start it again; `wp.reload` doesn't apply them. Needs Windrose+ v1.3.16 or newer: before that, these settings had no effect in the game.
 
-The container is rebuilt by `StartWindrosePlusServer.bat` and cannot be replaced while the server is running, so INI changes need a full stop and start, not a `wp.reload`.
+### [Server] and [Multipliers]
 
-### [Server]
-
-Server network and admin settings.
-
-| Key | Default | Description |
-|-----|---------|-------------|
-| `http_port` | `8780` | WindrosePlus HTTP API port |
-| `game_port` | *(blank)* | Game port (auto-detected if blank) |
-| `server_dir` | *(blank)* | Path to server directory (auto-detected if blank) |
-| `rcon_enabled` | `false` | Enable RCON remote console |
-| `rcon_password` | *(blank)* | RCON password (leave blank to disable) |
-| `query_enabled` | `true` | Enable server query responses |
-| `query_interval_ms` | `5000` | Query polling interval in milliseconds |
-| `admin_steam_ids` | *(blank)* | Not used yet (comma-separated Steam IDs) |
-
-### [Multipliers]
-
-Ignored. The PAK builder warns and skips this section so the in-game `wp.config` output cannot disagree with what was actually applied. Put multipliers in `windrose_plus.json`; see [multipliers](#multipliers).
+Not used. Older files can still have these two sections, and nothing in them applies. Put the port, the RCON password and the status settings in `windrose_plus.json` under [`server`](#server), [`rcon`](#rcon) and [`query`](#query), and multipliers under [`multipliers`](#multipliers).
 
 ### [PlayerStats]
 
@@ -285,8 +265,8 @@ Player base attributes. Values are absolute, not multipliers. CurveTable: `CT_Ch
 | `MaxPosture` | `40` | Hero_MaxPosture | Maximum posture (stagger bar) |
 | `PostureRegRate` | `20` | Hero_PostureRegRate | Posture regeneration rate |
 | `Armor` | `0` | Hero_Armor | Base armor value |
-| `DefencePwr` | `90` | Hero_DefencePwr | Base defence power |
-| `StaggerDefence` | `3` | Hero_StaggerDefence | Stagger defence |
+| `DefencePwr` | `90` | Hero_DefencePwr | Base defense power |
+| `StaggerDefence` | `3` | Hero_StaggerDefence | Stagger defense |
 | `MaxWeight` | `99999` | Hero_MaxWeight | Maximum carry weight |
 | `PassHPReg` | `0` | Hero_PassHPReg | Passive health regen per tick |
 | `CorruptionStatusBuildupResistMax` | `0.65` | Hero_CorruptionStatusBuildupResistMax | Max corruption resistance (0-1) |
@@ -453,29 +433,27 @@ Hearth/campfire proximity effects. CurveTable: `CT_OtherGEValues`.
 
 ## windrose_plus.weapons.ini
 
-Type-specific `.ini` files can be used without creating a root `windrose_plus.ini`. The PAK builder reads `windrose_plus.weapons.ini`, `windrose_plus.food.ini`, `windrose_plus.gear.ini`, and `windrose_plus.entities.ini` independently and includes them in the rebuild hash.
+The weapons, food, gear and entities files each work on their own, without a `windrose_plus.ini`.
 
-Per-weapon damage, crit, posture, and special effect values. CurveTable: `CT_Weapon_GE_Values`.
+Weapon damage, attack power, posture and special effects. CurveTable: `CT_Weapon_GE_Values`.
 
-**25 sections, 297 keys total.**
+**25 sections, 294 settings.**
 
 ### Sections
 
 `Ammo`, `Axe`, `Blunderbuss`, `Club`, `Greatsword`, `Halberd`, `MainHand_Axe1h`, `MainHand_Club`, `MainHand_Fistis`, `MainHand_Pickaxe`, `MainHand_Rapier`, `MainHand_Saber`, `Musket`, `OffHand_Pistol`, `Pickaxe`, `Pistol`, `Rapier`, `Saber`, `Shovel`, `Torch`, `TwoHand_Axe2h`, `TwoHand_Halberd`, `TwoHand_Machete`, `TwoHand_Musket`, `TwoHand_Shovel`
 
-### Key naming pattern
+### Key names
 
-`{WeaponType}_{Variant}_{Stat}` where variant includes tier (`T00`-`T03`) or named variants (e.g., `Dragonbreath`, `Reliable`, `Blank`).
+`{Weapon}_{Variant}_{Stat}`, where the variant is a tier (`T00` to `T03`) or a name such as `Dragonbreath`, `Reliable` or `Blank`. Attack power per weapon and level is in the `MainHand_`, `OffHand_` and `TwoHand_` sections, as `Weapon_MainHand_Axe1h_T01_Crude_AttackPower`.
 
 ### Common stats per weapon
 
-- `BaseDamage` -- base damage value (typical range: 100-400)
-- `MaxPostureAdd` -- posture damage bonus
-- `PostureDmgMod` -- posture damage modifier
-- `CritDmgModAdd` -- critical damage modifier
-- `ArmorPenAdd` -- armor penetration
-- `AttackPwrMod` -- attack power modifier
-- UI effect values (`UI_Effect1`, `UI_Effect2`) for special procs
+- `BaseDamage`: base damage (125 to 600)
+- `AttackPower`: attack power of one weapon at one level
+- `MaxPostureAdd`: posture bonus
+- `WpnCritChanceAdd`, `WpnCritDamageMod`: crit chance and crit damage, on the weapons that have them
+- Keys ending in `_UI` or `_UI_Effect1`: the number shown in an item's text
 
 ### Example entries
 
@@ -497,38 +475,30 @@ Blunderbuss_Reliable_BaseDamage = 180
 
 ## windrose_plus.food.ini
 
-Food, consumable, and alchemy stats. Durations in seconds, attribute buffs are absolute values.
+Food, consumable and alchemy stats. Durations are in seconds. Attribute buffs are absolute values.
 
-**16 sections, 522 keys total.**
+**16 sections, 519 settings.**
 
-After editing food values, fully restart the Windrose server process through
-`StartWindrosePlusServer.bat`. The builder output should include
-`CT_Food_GE_Values` and `Patched ... values (verified)`. If the generated PAK
-needs host-side verification, check
-`windrose_plus_data\.windroseplus_curvetables_manifest.json` or `/api/pak-status`
-for the exact patched rows. To list the container contents, run
-`windrose_plus\tools\bin\retoc.exe list R5\Content\Paks\WindrosePlus_CurveTables_P.utoc | findstr /i CT_Food_GE_Values`.
+To check that a change was built, look for `Patched ... values (verified)` when `StartWindrosePlusServer.bat` runs. The exact values are in `windrose_plus_data\.windroseplus_curvetables_manifest.json` and at `/api/pak-status`.
 
 ### Sections
 
-**Cooked Food** (CurveTable: `CT_Food_GE_Values`): `Food_Dough`, `Food_Drink`, `Food_Raw`, `Food_RumBottle`, `Food_Second`, `Food_Skewer`, `Food_Soup`, `Food_Sweet`
+**Cooked food** (CurveTable: `CT_Food_GE_Values`): `Food_Dough`, `Food_Drink`, `Food_Raw`, `Food_RumBottle`, `Food_Second`, `Food_Skewer`, `Food_Soup`, `Food_Sweet`
 
-**Consumables** (CurveTable: `CT_Consumable_GE_Values`): `Consumables_FoodTier1`, `Consumables_FoodTier2`, `Consumables_FoodTier3`, `Consumables_Other`
+**Consumables** (CurveTable: `CT_Consumables_GE_Values`): `Consumables_FoodTier1`, `Consumables_FoodTier2`, `Consumables_FoodTier3`, `Consumables_Other`
 
 **Alchemy** (CurveTable: `CT_Alchemy_GE_Values`): `Alchemy_Bandages`, `Alchemy_Elixirs`, `Alchemy_Oils`, `Alchemy_Potions`
 
-### Key naming pattern
+### Key names
 
-`{Category}_{ItemName}_{Tier}_{Stat}` -- e.g., `Food_Dough_BurritoBeans_T03_Duration`.
+`{Category}_{ItemName}_{Tier}_{Stat}`, such as `Food_Dough_BurritoBeans_T03_Duration`.
 
 ### Common stats per food item
 
-- `Duration` -- buff duration in seconds (typical: 900-1800)
-- `MaxHealth` -- max health buff (typical: 80-160)
-- `MaxStamina` -- max stamina buff
-- `StaminaRegenRate` -- stamina regen buff
-- `Fortitude` -- fortitude attribute buff (typical: 5-20)
-- `Mastery` -- mastery attribute buff (typical: 5-20)
+- `Duration`: how long the buff lasts, in seconds (900 or 1800 for most food)
+- `MaxHealth`: max health buff (37.5 or 160 for most food)
+- `MaxStamina`, `StaminaRegenRate`: stamina buffs (0 in the game)
+- `Strength`, `Agility`, `Precision`, `Mastery`, `Vitality`, `Endurance`, `Mobility`, `Fortitude`: attribute buffs, on the items that have them
 
 ### Example entries
 
@@ -546,21 +516,21 @@ Food_Dough_CornCasabe_T02_Duration = 900
 
 ## windrose_plus.gear.ini
 
-Armor sets, set bonuses, and jewelry effects. CurveTable: `CT_Armor_GE_Values`.
+Armor sets, set bonuses and jewelry effects. CurveTable: `CT_Armor_GE_Values`, and `CT_JewelryGEValues` for `Necklaces` and `Rings`.
 
-**18 sections, 113 keys total.**
+**18 sections, 110 settings.**
 
 ### Sections
 
-**Armor Sets**: `Armor_Bandit`, `Armor_Brigant`, `Armor_Conquistador`, `Armor_ConquistadorLegacy`, `Armor_Flibustier`, `Armor_Mercenary`, `Armor_Pikeman`, `Armor_Starter`, `Armor_Vanilla`
+**Armor sets**: `Armor_Bandit`, `Armor_Brigant`, `Armor_Conquistador`, `Armor_ConquistadorLegacy`, `Armor_Flibustier`, `Armor_Mercenary`, `Armor_Pikeman`, `Armor_Starter`, `Armor_Vanilla`
 
-**Set Bonuses**: `Bandit_SetBonus`, `Conquistador_SetBonus`, `Flibustier_SetBonus`, `Mercenary_SetBonus`, `Pikeman_SetBonus`, `Vanilla_SetBonus`
+**Set bonuses**: `Bandit_SetBonus`, `Conquistador_SetBonus`, `Flibustier_SetBonus`, `Mercenary_SetBonus`, `Pikeman_SetBonus`, `Vanilla_SetBonus`
 
 **Jewelry**: `Jewelry`, `Necklaces`, `Rings`
 
-### Key naming pattern
+### Key names
 
-Armor: `{Set}_{Slot}_Armor` where slot is `Feet`, `Hands`, `Head`, `Legs`, `Torso`.
+Armor: `Armor_{Set}_{Slot}_Armor`, where the slot is `Feet`, `Hands`, `Head`, `Legs`, `Torso`.
 
 ### Example entries
 
@@ -577,9 +547,9 @@ Armor_Bandit_Torso_Armor = 0
 
 ## windrose_plus.entities.ini
 
-Land and naval entity base stats (creatures, NPCs, bosses). CurveTable: `CT_CharactersAttributes`. Values are absolute.
+Stats of creatures, enemies and bosses, on land and at sea. CurveTable: `CT_CharactersAttributes` for land and `CT_ShipAttributes` for the `Naval_` sections. Values are absolute.
 
-**91 sections (73 land + 18 naval), 1406 keys total.**
+**91 sections (73 land, 18 naval), 1,401 settings.**
 
 ### Land entities (73)
 
@@ -597,13 +567,13 @@ Other: `Boneman`, `Boneman_Range`, `Drowned_Armored`, `Drowned_Naked`, `Drowned_
 
 ### Common stats per entity
 
-Every entity has the same attribute set (key names are unqualified within each section):
+Most land entities have these. Some have more, such as weaknesses (`PierceWkn`, `SlashWkn`) or a boss's resistances, and `Naval_` sections have fewer; `windrose_plus\config\windrose_plus.entities.default.ini` lists every one.
 
 | Key | Example (AlphaWolf) | Description |
 |-----|---------------------|-------------|
 | `Armor` | `25` | Armor value |
 | `AttackPwr` | `240` | Attack power |
-| `DefencePwr` | `240` | Defence power |
+| `DefencePwr` | `240` | Defense power |
 | `Health` | `2240` | Current health |
 | `MaxHealth` | `2240` | Maximum health |
 | `MaxPosture` | `80` | Maximum posture |
@@ -611,12 +581,12 @@ Every entity has the same attribute set (key names are unqualified within each s
 | `Posture` | `0` | Starting posture |
 | `PostureRegRate` | `10` | Posture regen rate |
 | `Stagger` | `0` | Starting stagger |
-| `StaggerDefence` | `3` | Stagger defence |
+| `StaggerDefence` | `3` | Stagger defense |
 | `Stamina` | `100` | Current stamina |
 | `StaminaRegRate` | `75` | Stamina regen rate |
 
-The raw CurveTable key for each is `{EntityName}_{Stat}` (e.g., `AlphaWolf_Armor`).
+In the game's files the name is `{EntityName}_{Stat}`, such as `AlphaWolf_Armor`.
 
-### Boss scaling pattern
+### Bosses
 
-Bosses have separate sections per player count and difficulty: `Boss{Name}_{1-3}pl_{Easy,Normal,Hard}`. Each variant has independent stats, allowing fine-grained difficulty tuning.
+Bosses have separate sections per player count and difficulty: `BossToad_2pl_Hard` is the toad for two players on Hard.
