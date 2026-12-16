@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you've found a security issue in Windrose+ (the Lua mod, the web dashboard, the RCON listener, the PAK builder, or the C++ mods), please **do not** open a public GitHub issue.
+If you've found a security issue in Windrose+ (the Lua mod, the web dashboard, the RCON console, the PAK builder, or the C++ mods), please **do not** open a public GitHub issue.
 
 Report it privately through GitHub: **[Security → Advisories → Report a vulnerability](https://github.com/HumanGenome/WindrosePlus/security/advisories/new)**. Only you and the maintainers can see the report, and it stays private until a fix ships.
 
@@ -18,7 +18,7 @@ We aim to acknowledge reports within 72 hours and provide a triage update within
 ## Scope
 
 In scope:
-- Authentication bypass on the dashboard, the RCON listener, or any authenticated `/api/*` route
+- Authentication bypass on the dashboard, the RCON console, or any authenticated `/api/*` route
 - Unauthenticated access to data the public map is not supposed to expose
 - Path traversal or arbitrary file read/write through the dashboard's static, catalog, or character-repair routes
 - Command injection through RCON input, the mod loader, or the PAK builder
@@ -26,7 +26,7 @@ In scope:
 
 Out of scope:
 - Hardware-host vulnerabilities (those belong to your hosting provider)
-- Vulnerabilities in retail Windrose itself (report to the game's developers)
+- Vulnerabilities in Windrose itself (report to the game's developers)
 - Vulnerabilities in third-party Lua mods running on Windrose+
 - Anti-cheat or cheating concerns: Windrose+ does not provide anti-cheat
 - Admin commands doing what admins asked for. `wp.speed`, `wp.tp`, and friends are intentionally powerful; protect the RCON password instead.
