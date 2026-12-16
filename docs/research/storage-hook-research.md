@@ -1,14 +1,14 @@
-# Storage Hook Research
+# Storage hook research
 
-Status: research note. This is not a supported chest-locking feature yet.
+Chest locking is not possible with Windrose+ today. Mods can see that a storage changed, but nothing tells them who is opening it or lets them refuse. A full dump of the game's classes confirmed it: opening, taking and moving items run in compiled game logic with no function a mod can call ([#56](https://github.com/HumanGenome/WindrosePlus/issues/56)).
 
-This document captures current dedicated-server hook findings for storage-related gameplay. The useful discovery is that WindrosePlus can observe real server-side storage components, but the observed callbacks do not yet expose a safe authorization point for opening, depositing, taking, or transferring items.
+The notes below are for modders who want to look again after a game update.
 
-## Current Findings
+## Findings
 
 Dedicated-server UE4SS can register many R5 hooks successfully, including `/Script/R5.*` functions and at least one Blueprint path under `/Game/...GC_InteractNotification...:OnExecute`.
 
-Some Blueprint/game functions are not hookable during initial mod load. In one storage test, `GC_InteractNotification:OnExecute` first failed with `UFunction::Func: 0x0`, then registered after a delayed rescan. For this reason, mods should prefer `WindrosePlus.API.registerHookWhenAvailable` when probing functions that may appear during or after world load.
+Some Blueprint/game functions are not hookable during initial mod load. In one storage test, `GC_InteractNotification:OnExecute` first failed with `UFunction::Func: 0x0`, then registered after a delayed rescan. Mods should use `WindrosePlus.API.registerHookWhenAvailable` when probing functions that may appear during or after world load.
 
 Client UI, HUD, HFSM, and inventory view-model classes appear quiet on dedicated servers. Hooks such as `R5HUD:LaunchHFSM`, `R5HUD:TriggerHFSM`, `R5SC_Default:GetViewModel`, and `R5BaseInventoryVM:*` registered but did not fire during storage testing. Server-side mods should not expect the client inventory UI path to execute on the dedicated server.
 
@@ -25,7 +25,7 @@ The reliable server-side storage signals found so far are:
 
 Observed storage callbacks had `arg_count = 0` and did not expose item, quantity, player, or action payloads. They should be treated as observer/update notifications, not as "can this player access this storage?" or "can this item move?" authorization hooks.
 
-## Actionable Work
+## Tools for looking further
 
 Use delayed registration for probes that may not be hookable at initial mod load:
 
@@ -41,7 +41,7 @@ API.registerHookWhenAvailable(
 )
 ```
 
-Use the existing debug/reflection commands to look for pre-access or pre-transfer functions around the live objects:
+These debug commands look for functions that run before an item is opened or moved. The dashboard refuses `wp.peek`; run it from a tool on the server through the command files in `windrose_plus_data\rcon`.
 
 ```text
 wp.inspect R5BuildingCenterStorageComponent
@@ -54,8 +54,9 @@ wp.methods R5ProximityStorageComponent request
 wp.peek R5ProximityStorageComponent <field_from_wp_fields>
 ```
 
-For objects that hang or are unsafe through the Lua bridge, use the bundled
-native read-only probe:
+For objects that hang or are unsafe to read from Lua, use the read-only
+`WindroseNativeProbe` mod, a separate download on the
+[release page](https://github.com/HumanGenome/WindrosePlus/releases):
 
 ```text
 wp.nativeprobe
@@ -116,10 +117,10 @@ player-state or controller association
 whether returning/overriding can deny the action
 ```
 
-## Non-Goals Until a Gate Is Found
+## What not to build on
 
 Do not ship chest locking based only on `OnInventoryViewChanged` or `OnStorageComponentChanged`. Those callbacks are useful telemetry, but they appear to fire after state/view changes and do not carry enough payload to enforce access safely.
 
 Do not depend on HUD, HFSM, or client inventory view-model hooks for dedicated-server authority. Those paths may be client-only even when UE4SS can register the hook.
 
-Do not mutate inventory data from observer callbacks unless the item API and save-state behavior are understood. WindrosePlus already has several inventory and stack-size safety lessons in related issues, and storage enforcement should stay conservative until an actual server authorization hook is identified.
+Do not change inventory data from these callbacks. Inventory changes end up in players' saves, and a bad one can crash the game.
