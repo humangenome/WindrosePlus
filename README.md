@@ -45,7 +45,7 @@ Browse every item in the game by group, type, rarity and tier. An item's page sh
 
 Run commands from your browser with autocomplete: see who's online, read server stats and performance, teleport players. 32 built-in commands, plus 12 debug commands listed by `wp.help all`. Two of the debug commands, `wp.peek` and `wp.probe_player`, can read players' account IDs, so the browser refuses them. Tools on the server can still run them.
 
-![Console](docs/screenshots/console.png)
+![Dashboard console listing the commands](docs/screenshots/console.png)
 
 ### Also built in
 
@@ -78,6 +78,8 @@ You need a Windrose Dedicated Server on Windows. It's free in the Tools section 
 If PowerShell won't run it, run `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1` instead. Windows blocks scripts by default, and it marks a zip downloaded in a browser as from the internet.
 
 This downloads UE4SS (the exact build Windrose+ is tested with, checked against its SHA-256), installs the mod and sets up the dashboard. Reinstalling keeps your configs and mods. It does rewrite `ue4ss\UE4SS-settings.ini` with the settings Windrose needs, so copy that file first if you changed it. If the server already has a different UE4SS build, the installer swaps in the tested loader files and keeps your mods and settings. To keep your own build, run `.\install.ps1 -KeepCurrentUE4SS`.
+
+To update Windrose+, stop the server and the dashboard, then do the same three steps.
 
 ### Start the server
 
