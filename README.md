@@ -65,7 +65,7 @@ Run commands from your browser with autocomplete: see who's online, read server 
 
 ### Install on your server
 
-You need a Windrose Dedicated Server on Windows.
+You need a Windrose Dedicated Server on Windows. It's free in the Tools section of your Steam library; [Windrose's own guide](https://playwindrose.com/dedicated-server-guide) shows how to set it up.
 
 1. Download `WindrosePlus.zip` from the latest [GitHub release](https://github.com/HumanGenome/WindrosePlus/releases/latest). Don't use GitHub's "Source code" zip: the tools in `tools/bin` come only in the release zip.
 2. Extract the zip into your Windrose Dedicated Server folder (e.g. `C:\WindroseServer\`).
@@ -93,7 +93,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<gameDir>\windrose_plus\too
 
 ### Open the dashboard
 
-The server's first start creates `windrose_plus.json` with the password `changeme`. The console won't start until you set your own `rcon.password` in that file and restart the server.
+The server's first start creates `windrose_plus.json` in your server folder, with the password `changeme`. The console won't start until you set your own `rcon.password` in that file and restart the server.
 
 Then open a second terminal in your server folder and run:
 
@@ -101,9 +101,9 @@ Then open a second terminal in your server folder and run:
 windrose_plus\start_dashboard.bat
 ```
 
-The console shows the dashboard's address. It asks for the RCON password from every browser, including one on the server itself. Scripts and other tools send the same password in an `X-RCON-Password` header ([HTTP API](docs/commands.md#http-api-endpoints)).
+The window shows the dashboard's address, `http://localhost:8780/` unless you changed the port. The dashboard asks for the RCON password in every browser, including one on the server itself. Scripts and other tools send the same password in an `X-RCON-Password` header ([HTTP API](docs/commands.md#http-api-endpoints)).
 
-Without Administrator rights or a URL reservation, the dashboard opens only on the server itself (localhost). To use one address on a server with several, run `windrose_plus\start_dashboard.bat -BindIp 192.0.2.10` or set `"server": { "bind_ip": "192.0.2.10" }` in `windrose_plus.json`. If a reverse proxy on the same machine does its own login, set `"server": { "trust_loopback": true }` to let it through.
+Without Administrator rights or a URL reservation, the dashboard opens only on the server itself (localhost). To open it from another PC, run `start_dashboard.bat` as Administrator and allow its TCP port in Windows Firewall. To use one address on a server with several, run `windrose_plus\start_dashboard.bat -BindIp 192.0.2.10` or set `"server": { "bind_ip": "192.0.2.10" }` in `windrose_plus.json`. If a reverse proxy on the same machine does its own login, set `"server": { "trust_loopback": true }` to let it through.
 
 ### Hosting panels and Docker
 
@@ -187,6 +187,7 @@ Bugs go to [GitHub Issues](https://github.com/HumanGenome/WindrosePlus/issues). 
 - **Server sometimes crashes a few seconds after start.** UE4SS's sample mods (CheatManagerEnablerMod, ConsoleCommandsMod, ConsoleEnablerMod, BPML_GenericFunctions, BPModLoaderMod, Keybinds) cause it on Windrose. The installer switches them off. On an older install, set each of those lines to 0 in `R5\Binaries\Win64\ue4ss\Mods\mods.txt` and restart.
 - **RCON not working.** Set a real password in `windrose_plus.json` (not blank, not `changeme`) and restart the server.
 - **Dashboard commands time out except `wp.help`.** Fully stop the game process and dashboard, then start them again. If you launched with `StartWindrosePlusServer.bat`, closing the console window can leave `WindroseServer-Win64-Shipping.exe` running in the background; stop it in Task Manager before relaunching.
+- **"Bad Request - Invalid Hostname" from another PC.** The dashboard was started without Administrator rights, so it only answers on the server itself. Close it and run `start_dashboard.bat` as Administrator.
 - **The Sea Chart has no map.** Windrose loads the world when the first player joins, so the map is made then, and the dashboard must be running to draw it. If it still says the map isn't ready, `windrose_plus_data\map_generation_status.json` shows whether the map is still being drawn, done, or stopped on an error. "Show on map" links in the item list work after the first player joins.
 - **Sea Chart shows islands from another world.** Run `wp.mapexport` while a player is online; it exports the current world and rebuilds the tiles.
 - **Items panel says the catalog is not built.** The dashboard builds it from the game files when it starts; the log is `windrose_plus_data\catalog\build.log`. It needs `tools\bin\repak.exe` (and `retoc.exe` for stat values), which antivirus sometimes quarantines. To rebuild it by hand, see [catalog](docs/config-reference.md#catalog).
