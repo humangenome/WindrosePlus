@@ -148,7 +148,7 @@ To change an INI setting, copy the matching `.default.ini` from `windrose_plus\c
 
 ### Share the map
 
-Show the Sea Chart to friends without the console password:
+To show the Sea Chart to friends without the console password, add this to `windrose_plus.json`:
 
 ```json
 {
@@ -161,7 +161,7 @@ Show the Sea Chart to friends without the console password:
 }
 ```
 
-Then share `/public-map` or `/public-map?token=optional-share-token`. The public map shows the map and the item list, with players on the server and their live positions. The console and settings still need the dashboard login.
+Then share `http://192.0.2.10:8780/public-map?token=optional-share-token`, with your server's address and your own token. Without a token, anyone who has the address can open `/public-map`. The public map shows the map and the item list, with players on the server and their live positions. The console and settings still need the dashboard login.
 
 ## Commands
 
@@ -173,7 +173,7 @@ Type `wp.help` in the console to see every command. Common ones:
 | `wp.players` | Who's online and where |
 | `wp.config` | Current settings |
 | `wp.creatures` | What's spawned on the map |
-| `wp.memory` | Server memory usage |
+| `wp.memory` | Memory Windrose+ itself uses |
 | `wp.doctor` | A summary for bug reports, plus settings warnings |
 
 Full reference: [docs/commands.md](docs/commands.md)
