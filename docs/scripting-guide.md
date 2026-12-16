@@ -1,22 +1,24 @@
-# WindrosePlus Scripting Guide
+# Windrose+ scripting guide
 
-Write Lua mods that add commands, react to player events, and run scheduled tasks. Mods run inside the same UE4SS Lua state as WindrosePlus core.
+Write Lua mods that add commands, react to player events and run scheduled tasks. Mods run in the same UE4SS Lua state as Windrose+ itself.
 
 ---
 
-## Folder Structure
+## Where mods go
 
-```
-WindrosePlus/
-  Mods/
+Mods go in `R5\Binaries\Win64\ue4ss\Mods\WindrosePlus\Mods` in your server folder. The `WindrosePlus` folder you extracted from the release zip is only the installer's copy: mods added there later are not loaded.
+
+```text
+R5\Binaries\Win64\ue4ss\Mods\WindrosePlus\
+  Mods\
     mods_registry.json  # the list of mods to load (required)
-    my-mod/
+    my-mod\
       mod.json          # manifest (required)
       init.lua          # entry point
       helpers.lua       # optional additional files
 ```
 
-Windrose+ loads the folders named in `Mods/mods_registry.json`, a JSON array of folder names:
+Windrose+ loads the folders named in `mods_registry.json`, a JSON array of folder names:
 
 ```json
 ["my-mod", "announcements"]
@@ -24,9 +26,7 @@ Windrose+ loads the folders named in `Mods/mods_registry.json`, a JSON array of 
 
 A folder that is not in the list is not loaded, and neither is a listed folder without a `mod.json`. The list is needed because the mod cannot read a folder's contents without opening a command window. `install.ps1` writes the list the first time it finds mod folders (the bundled `example-welcome` stays off), and on later runs it names any folder that is missing from the list. Add `"example-welcome"` to try the example.
 
-Mods are loaded in alphabetical order by folder name. Each mod is wrapped in `pcall` -- one broken mod won't crash others, but may leave partial state.
-
-The `Mods/` folder and the example ship in the release zip.
+Mods load in alphabetical order by folder name. A mod that fails to load doesn't stop the others, but whatever it did before the error stays.
 
 ---
 
@@ -52,7 +52,7 @@ The `Mods/` folder and the example ship in the release zip.
 
 ---
 
-## API Reference
+## API reference
 
 All API functions are on `WindrosePlus.API`. Store a local reference at the top of your mod:
 
@@ -62,7 +62,7 @@ local API = WindrosePlus.API
 
 ### Commands
 
-```lua
+```text
 API.registerCommand(name, handler, description, usage [, opts])
 ```
 
@@ -170,7 +170,7 @@ API.onPlayerLeave(function(player)
 end)
 ```
 
-Player events fire when the player list changes between tick polls. Join fires for new names; leave fires for names that disappeared. Multiple callbacks can be registered.
+Windrose+ compares the player list every few seconds: join fires for a new name, leave for a name that is gone. You can register several callbacks.
 
 #### Event bus
 
@@ -210,7 +210,7 @@ A native mod captures game events in its hooks, queues them, and its Lua side re
 that queue. The same works in plain Lua, for example for lines another program appends to a file:
 
 ```lua
-local INBOX = "windrose_plus_data\\inbox.txt"   -- lines like "announce Storm in ten minutes"
+local INBOX = WindrosePlus._gameDir .. "windrose_plus_data\\inbox.txt"   -- lines like "announce Storm in ten minutes"
 local offset = 0
 
 API.registerEventSource("inbox", function(max)
@@ -235,7 +235,7 @@ API.on("inbox.announce", function(payload, meta)
 end)
 ```
 
-### Tick Callbacks
+### Tick callbacks
 
 ```lua
 API.registerTickCallback(function()
@@ -245,7 +245,7 @@ end, 10000)  -- interval in milliseconds (default: 5000)
 
 Tick callbacks are checked every 2 seconds (every 5 seconds when RCON is off) and run when their interval has passed. With the Windrose-safe UE4SS settings (`HookEngineTick = 0`) they run on UE4SS's background loop, not the game thread. Keep them fast: a slow callback delays every other writer and command.
 
-### Delayed UE4SS Hooks
+### Delayed UE4SS hooks
 
 ```lua
 API.registerHookWhenAvailable(path, preHook, postHook, options)
@@ -279,13 +279,13 @@ end, { maxAttempts = 12 })
 
 The returned handle includes `path`, `attempts`, `registered`, `failed`, `cancelled`, `lastError`, `preHookId`, `postHookId`, and `cancel()`. Call `handle.cancel()` only when you want to stop future retries; already-registered hooks remain owned by UE4SS for the life of this Lua state.
 
-### Data Access
+### Data access
 
 ```lua
--- Current online players (array of {name, display_name, player_id, session_id, actor_id, x, y, z})
+-- Current online players (array of {name, display_name, player_id, session_id, actor_id, alive, x, y, z})
 local players = API.getPlayers()
 
--- Server info table (name, version, etc.)
+-- Server info table (name, version, invite_code, password_protected, max_players)
 local info = API.getServerInfo()
 
 -- Read a config value from windrose_plus.json
@@ -296,11 +296,15 @@ local value = API.getConfig("section", "key")
 -- (e.g. half-saved); the next good save calls it.
 API.onConfigReload(function() end)
 
--- True when 0 players are connected
+-- True once nobody has been online for about half a minute (false while the server is still starting)
 local idle = API.isIdle()
 
--- WindrosePlus version string
+-- Windrose+ version string
 local ver = API.VERSION
+
+-- Your server folder, with a closing backslash. Build file paths from it: a relative path counts from
+-- R5\Binaries\Win64, not from the server folder
+local gameDir = WindrosePlus._gameDir
 ```
 
 ### Logging
@@ -321,37 +325,38 @@ API.logEvent("mymod.reward", { player = name, item = id })
 
 ## Activity log
 
-Windrose+ records server-side activity to `windrose_plus_data\logs\YYYY-MM-DD.log` for review and external tooling. Files are line-delimited JSON, append-only, and rolled daily; they survive server restarts and crashes.
+Windrose+ writes one line of JSON per event to `windrose_plus_data\logs\YYYY-MM-DD.log`, a new file each day (UTC). Old files are not deleted.
 
 | `ev`                | Fires on                                              |
 |---------------------|--------------------------------------------------------|
 | `mod.boot`          | Windrose+ initializes (version, game dir, hook avail.) |
 | `config.load`       | `windrose_plus.json` is loaded or reloaded             |
-| `config.load.fail`  | Config parse fails, defaults are used                  |
+| `config.load.fail`  | `windrose_plus.json` can't be read; the last good settings stay in use (at the first start, the defaults) |
 | `player.join`       | A player connects                                      |
 | `player.leave`      | A player disconnects                                   |
 | `admin.command`     | Any `wp.*` command runs (caller, args, result, ms)     |
 | `heartbeat`         | Every 5 minutes: uptime, mode, player count, config    |
 | `tick.beat`         | Every 30 seconds: uptime, mode, player count           |
 | `module.load.fail`  | A Windrose+ module fails to load                       |
+| `poiscan.*`         | The scan for points of interest starts, ends, fails or waits for a player |
 
 Each line carries a fixed envelope: `ts` (UTC ISO-8601), `ts_unix`, `sid` (per-boot session id), `ev`, and `payload`. External tools can tail the current day's file or read past days.
 
-Quick queries with `jq`:
+Two examples with [`jq`](https://jqlang.org/), run in the `logs` folder:
 
 ```bash
-# What multipliers were active during the corruption window?
-jq 'select(.ev=="heartbeat") | {ts, mult: .payload.multipliers}' logs/2026-04-27.log
+# Which multipliers were set, and when?
+jq 'select(.ev=="heartbeat") | {ts, mult: .payload.multipliers}' 2026-12-01.log
 
 # Who ran which admin commands?
-jq 'select(.ev=="admin.command") | {ts, admin_user: .payload.admin_user, command: .payload.command, status: .payload.status}' logs/2026-04-27.log
+jq 'select(.ev=="admin.command") | {ts, admin_user: .payload.admin_user, command: .payload.command, status: .payload.status}' 2026-12-01.log
 ```
 
 ---
 
-## Hot Reload
+## Hot reload
 
-Every 30 seconds WindrosePlus checks `Mods/mods_registry.json` and, for each loaded mod, its `mod.json`, `init.lua`, `main.lua` and the main file named in `mod.json`. Any change to their contents counts. When one changes, the entire WindrosePlus mod restarts through UE4SS's `RestartMod()`. Changes to other files in a mod folder are not noticed; touch `init.lua` or run `wp.modreload`.
+Every 30 seconds Windrose+ checks `mods_registry.json` and, for each loaded mod, its `mod.json`, `init.lua`, `main.lua` and the main file named in `mod.json`. Any change to their contents counts. When one changes, all of Windrose+ restarts through UE4SS's `RestartMod()`. Changes to other files in a mod folder are not noticed; touch `init.lua` or run `wp.modreload`.
 
 `wp.modreload` restarts the mod straight away (it is a debug command, listed by `wp.help all`). `wp.reload` only reloads `windrose_plus.json`.
 
@@ -368,33 +373,30 @@ Every 30 seconds WindrosePlus checks `Mods/mods_registry.json` and, for each loa
 
 ---
 
-## Example: Scheduled Announcements
+## Example: a line in the log every 5 minutes
 
-A mod that broadcasts a reminder to the server log every 5 minutes when players are online.
+This mod writes a line to the UE4SS log every 5 minutes while players are online. Players don't see it: Windrose gives mods no way to send a message in the game.
 
-```
-Mods/announcements/mod.json
-```
+`announcements\mod.json`:
+
 ```json
 {
     "name": "Announcements",
     "version": "1.0.0",
     "author": "YourName",
-    "description": "Periodic server announcements",
+    "description": "Writes a line to the log every 5 minutes",
     "main": "init.lua"
 }
 ```
 
-```
-Mods/announcements/init.lua
-```
+`announcements\init.lua`:
+
 ```lua
 local API = WindrosePlus.API
 
 local messages = {
-    "Join our Discord: discord.gg/example",
-    "Server restarts daily at 4 AM EST",
-    "Report bugs in the #support channel",
+    "Restart tonight at 4 AM",
+    "Back up the world before the next update",
 }
 local index = 1
 
@@ -407,15 +409,15 @@ end, 300000)  -- 5 minutes
 
 ---
 
-## Example: Player Stats Tracking
+## Example: playtime and joins per player
 
-Track total playtime and join count per player, persisted to a JSON file.
+Counts each player's joins and total playtime and keeps them in a JSON file.
 
 ```lua
 local API = WindrosePlus.API
 local json = require("modules.json")
 
-local STATS_FILE = "windrose_plus_data\\player_stats.json"
+local STATS_FILE = WindrosePlus._gameDir .. "windrose_plus_data\\player_stats.json"
 local stats = {}
 
 -- Load existing stats
@@ -465,15 +467,15 @@ end, "Show player stats", "wp.stats [player]")
 
 ---
 
-## Example: Custom Economy
+## Example: coins for time online
 
-Simple currency system where players earn coins over time and can check their balance.
+Players earn 10 coins every 5 minutes online. `wp.balance` shows them.
 
 ```lua
 local API = WindrosePlus.API
 local json = require("modules.json")
 
-local WALLET_FILE = "windrose_plus_data\\wallets.json"
+local WALLET_FILE = WindrosePlus._gameDir .. "windrose_plus_data\\wallets.json"
 local wallets = {}
 
 local f = io.open(WALLET_FILE, "r")
@@ -514,30 +516,21 @@ end, "Check coin balance", "wp.balance [player]")
 
 ---
 
-## Publishing and Sharing Mods
+## Sharing a mod
 
-A mod is a self-contained folder. To share it:
+Publish your mod in your own repository or on a mod site, and update it when you like. Nothing in Windrose+ has to change for it.
 
-1. Zip the folder (e.g., `my-mod/` containing `mod.json` and `init.lua`)
-2. Distribute the zip
-3. Users extract it into their `WindrosePlus/Mods/` directory and add the folder name to `Mods/mods_registry.json`
-4. The mod loads on the next server start or within 30 seconds (the list changed)
-
-No package manager or build step is needed.
+1. Zip the mod's folder (`my-mod`, with `mod.json` and `init.lua` in it).
+2. Server owners extract it into `R5\Binaries\Win64\ue4ss\Mods\WindrosePlus\Mods` and add the folder name to `mods_registry.json` there.
+3. The mod loads within 30 seconds, or at the next server start.
 
 ---
 
 ## Limitations
 
-
-**Keep work short.** Commands, writers and tick callbacks share one loop, so a slow operation (large file I/O, `io.popen`) delays everything else. Keep tick callbacks under a few milliseconds.
-
-**No sandbox.** Mods run in the same Lua state as WindrosePlus core. A mod can access `FindAllOf`, `RegisterHook`, and other UE4SS globals directly, but these are not guaranteed stable across UE4SS versions. Prefer the `WindrosePlus.API` functions.
-
-**No native UFunctions.** Windrose (R5BL) exposes zero Lua-callable UFunctions. All game data access is through property reads on UE4 objects. Use `pcall` liberally -- properties may not exist on all builds.
-
-**Alphabetical load order.** Mods load in alphabetical order by folder name. If mod B depends on mod A, name the folders to ensure correct ordering (e.g., `01-core`, `02-economy`).
-
-**State does not survive reload.** When hot-reload triggers, all Lua state is destroyed and rebuilt. Persist anything important to files. UE4SS shared variables (via `ModRef:SetSharedVariable`) are an exception -- they survive `RestartMod()`.
-
-**Memory pressure.** Large data structures in Lua can contribute to memory and tick pressure inside the game process. Avoid caching large datasets in memory.
+- **Keep work short.** Commands, writers and tick callbacks share one loop, so a slow operation (large files, `io.popen`) delays everything else. Keep tick callbacks under a few milliseconds.
+- **No sandbox.** A mod can use `FindAllOf`, `RegisterHook` and the other UE4SS globals, but they can change between UE4SS versions. Prefer the `WindrosePlus.API` functions.
+- **Windrose's own classes give Lua no functions to call.** Mods read properties instead. Functions of the engine itself do work, such as `K2_SetActorLocation`, which `wp.tp` uses. Wrap reads in `pcall`: a property may not exist in every game version.
+- **Load order is alphabetical.** If mod B needs mod A, name the folders to match, such as `01-core` and `02-economy`.
+- **Nothing in memory survives a reload.** Save what you need to a file. UE4SS shared variables (`ModRef:SetSharedVariable`) are the exception.
+- **Don't keep large tables in memory.** They share the game's process.
