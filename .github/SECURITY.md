@@ -13,8 +13,6 @@ Include:
 - Windrose+ version and Windrose dedicated-server version
 - Whether the issue is currently being exploited
 
-We aim to acknowledge reports within 72 hours and provide a triage update within 7 days.
-
 ## Scope
 
 In scope:
