@@ -214,9 +214,12 @@ Combined example (`harvest_yield = 2.0` in `windrose_plus.json` + this file):
 
 ```ini
 [Resources]
-Wood        = 3.0   ; wood drops 2.0 * 3.0 = 6x
-Stone       = 1.0   ; stone drops 2.0 * 1.0 = 2x (just harvest_yield)
-CopperOre   = 0.5   ; copper drops 2.0 * 0.5 = 1x (back to vanilla)
+; wood drops 2.0 * 3.0 = 6x
+Wood = 3.0
+; stone drops 2.0 * 1.0 = 2x (just harvest_yield)
+Stone = 1.0
+; copper drops 2.0 * 0.5 = 1x (back to vanilla)
+CopperOre = 0.5
 ```
 
 ### [Resources]
