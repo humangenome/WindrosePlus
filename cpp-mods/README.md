@@ -1,12 +1,14 @@
-# C++ Mods
+# C++ mods
 
-This directory contains C++ mods built against the [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) SDK.
+The C++ mods that ship with Windrose+, built against the [UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) SDK.
 
-## End Users
+## If you run a server
 
-You do **not** need to build these yourself. Download the pre-built DLLs from the [GitHub Releases](https://github.com/HumanGenome/WindrosePlus/releases) page and drop them into your UE4SS `Mods/` folder.
+You don't need anything from here. `WindrosePlus.zip` has the built `HeightmapExporter`, and `install.ps1` puts it in place.
 
-## Included Mods
+The [release page](https://github.com/HumanGenome/WindrosePlus/releases) also has each DLL on its own. UE4SS loads a C++ mod from `ue4ss\Mods\<ModName>\dlls\main.dll`, so a DLL you add by hand goes there under the name `main.dll`.
+
+## Included mods
 
 - `HeightmapExporter` exports terrain height data for the live map. This is the
   only C++ mod the installer enables by default.
@@ -15,13 +17,13 @@ You do **not** need to build these yourself. Download the pre-built DLLs from th
   game thread and persists bans to `windrose_plus_data\wpn_bans.txt`. As of
   v1.3.15 the installer does not enable it while it is revalidated against the
   current Windrose dedicated-server build.
-- `WindroseNativeProbe` is an experimental read-only runtime UObject reflection
-  dump for player, inventory, storage, progression, chat, and network research.
-  It is not enabled by the installer; use it only on non-production test servers.
+- `WindroseNativeProbe` writes a read-only dump of the game's classes for player,
+  inventory, storage, progression, chat and network research. It is not in the
+  release zip and the installer does not enable it. Use it only on a test server.
 - `MapMaterializerExporter` is development-only research tooling and is not
   enabled by the installer.
 
-## Building from Source (Contributors)
+## Building from source
 
 ### Prerequisites
 
@@ -47,9 +49,9 @@ cmake -B build -S . -G "Visual Studio 17 2022" -A x64
 cmake --build build --config Game__Shipping__Win64
 ```
 
-Output DLLs will be under each mod's `Game__Shipping__Win64/` directory.
+The DLLs are in `build/<ModName>/Game__Shipping__Win64/`.
 
-## Adding a New C++ Mod
+## Adding a C++ mod
 
 1. Create a new directory under `cpp-mods/` (e.g., `cpp-mods/MyMod/`)
 2. Add a `CMakeLists.txt` that links against the UE4SS SDK from `RE-UE4SS/`
