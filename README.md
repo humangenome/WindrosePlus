@@ -118,7 +118,7 @@ Some hosting panels and Docker images install Windrose+ for you from the latest 
 | `windrose_plus.weapons.ini`, `.food.ini`, `.gear.ini`, `.entities.ini` | Weapons, food and potions, gear, creatures and ships |
 | `windrose_plus.harvest.ini` | Yield per resource |
 
-Multipliers and INI settings apply at the next start through `StartWindrosePlusServer.bat`. The password and Sea Chart options apply right away.
+Multipliers and INI settings apply at the next start through `StartWindrosePlusServer.bat`. The password and the public map settings apply right away. The dashboard port and address apply when you restart the dashboard.
 
 Example `windrose_plus.json`:
 
@@ -189,10 +189,10 @@ Bugs go to [GitHub Issues](https://github.com/HumanGenome/WindrosePlus/issues). 
 - **Dashboard commands time out except `wp.help`.** Fully stop the game process and dashboard, then start them again. If you launched with `StartWindrosePlusServer.bat`, closing the console window can leave `WindroseServer-Win64-Shipping.exe` running in the background; stop it in Task Manager before relaunching.
 - **The Sea Chart has no map.** Windrose loads the world when the first player joins, so the map is made then, and the dashboard must be running to draw it. If it still says the map isn't ready, `windrose_plus_data\map_generation_status.json` shows whether the map is still being drawn, done, or stopped on an error. "Show on map" links in the item list work after the first player joins.
 - **Sea Chart shows islands from another world.** Run `wp.mapexport` while a player is online; it exports the current world and rebuilds the tiles.
-- **Items panel says the catalog is not built.** The dashboard builds it from the game files when it starts; the log is `windrose_plus_data\catalog\build.log`. It needs `tools\bin\repak.exe` (and `retoc.exe` for stat values), which antivirus sometimes quarantines. Rebuild by hand with `windrose_plus\tools\WindrosePlus-BuildCatalog.ps1 -GameDir <server folder> -Force`.
+- **Items panel says the catalog is not built.** The dashboard builds it from the game files when it starts; the log is `windrose_plus_data\catalog\build.log`. It needs `tools\bin\repak.exe` (and `retoc.exe` for stat values), which antivirus sometimes quarantines. To rebuild it by hand, see [catalog](docs/config-reference.md#catalog).
 - **Antivirus flags the download.** Versions up to v1.3.25 carried an unused helper script that antivirus tools flag. Download the latest release.
 - **INI changes build but don't show in game.** The game reads these overrides only when the process starts, and they cannot be replaced while the server is running. Fully stop every `WindroseServer-Win64-Shipping.exe` process, start the server through `StartWindrosePlusServer.bat`, and confirm the builder prints `CurveTables PAK` plus `Patched ... values (verified)`. The last verified set is in `windrose_plus_data\.windroseplus_curvetables_manifest.json` and `/api/pak-status`.
-- **The settings build fails with a retoc error.** Run `windrose_plus\tools\WindrosePlus-BuildPak.ps1 -ForceExtract` once so the cache is rebuilt and the full error is shown.
+- **The settings build fails with a retoc error.** Open PowerShell in your server folder and run `powershell -NoProfile -ExecutionPolicy Bypass -File windrose_plus\tools\WindrosePlus-BuildPak.ps1 -ForceExtract` once. It rebuilds the cache and shows the full error.
 - **A multiplier PAK or a save causes trouble.** The disable switch, recovery steps and save-backup advice are in [docs/config-reference.md](docs/config-reference.md#multipliers).
 
 </details>
@@ -203,7 +203,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Parts made by others that ship in the release zip keep their own licences: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+MIT. See [LICENSE](LICENSE). Parts made by others that ship in the release zip keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Windrose+ is a community project and is not affiliated with or endorsed by the developers of Windrose. Use it in line with the [Windrose EULA](https://playwindrose.com/eula/).
 
