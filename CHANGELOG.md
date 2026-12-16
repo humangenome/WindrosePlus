@@ -579,7 +579,7 @@ Windrose+ v1.3.0 is a Sea Chart and recovery release: a richer map UI, full item
 
 ## [1.1.8] - 2026-04-29
 
-Targets [#33](https://github.com/HumanGenome/WindrosePlus/issues/33), the GPortal-class ship/AI rubber-banding that disappears when Windrose+ is disabled.
+Targets [#33](https://github.com/HumanGenome/WindrosePlus/issues/33), the ship/AI rubber-banding on some hosts that disappears when Windrose+ is disabled.
 
 ### Fixed
 - **Removed the movement hot-path hook.** Windrose+ no longer registers `R5MovementComponent:ServerSaveMoveInput`, which UE4SS has to bridge into Lua on every player movement RPC before the callback body can return. Active/idle mode now comes from the periodic Query/LiveMap player poll, avoiding that per-movement game-thread tax entirely.
@@ -598,13 +598,13 @@ Targets [#46](https://github.com/HumanGenome/WindrosePlus/issues/46) and the sam
 
 ## [1.1.6] - 2026-04-28
 
-Targeted at the server-stutter cohort tracked in [#33](https://github.com/HumanGenome/WindrosePlus/issues/33). Eight-plus self-hosted operators have reported game-thread stutter / rubber-banding when 2+ players are online; @James-Wilkinson narrowed the cause with a controlled experiment on GPortal — disabling the runtime mod after applying multipliers eliminated the lag while leaving the PAK patches in place, proving the writer dispatch path was the culprit. This release reduces the per-tick cost via interval relaxation and gives constrained hosts an explicit lever to disable individual writers.
+Targeted at the server-stutter cohort tracked in [#33](https://github.com/HumanGenome/WindrosePlus/issues/33). Eight-plus self-hosted operators have reported game-thread stutter / rubber-banding when 2+ players are online; @James-Wilkinson narrowed the cause with a controlled experiment on a rented server — disabling the runtime mod after applying multipliers eliminated the lag while leaving the PAK patches in place, proving the writer dispatch path was the culprit. This release reduces the per-tick cost via interval relaxation and gives constrained hosts an explicit lever to disable individual writers.
 
 A more invasive async-handoff refactor (move JSON encode + file I/O off the game thread to a `LoopAsync` flusher) was prototyped and dropped during pre-release review — Lua 5.1 does not give cross-OS-thread happens-before guarantees for table-field publication, and UE4SS does not expose a VM lock to bridge that. Revisiting in a future release with a native queue or mutex.
 
 ### Added
 
-- **Per-writer enable flags + interval overrides.** `[query] enabled / interval_ms / idle_interval_ms`, `[livemap] enabled / player_interval_ms / entity_interval_ms`, and `[poiscan] enabled / refresh_seconds` are now honored in `windrose_plus.json`. Constrained hosts (low-tier shared, single-vCore slices, GPortal-style) can disable individual writers to drop the per-tick game-thread cost while keeping RCON, admin commands, multipliers, and the mods loader running. Defaults: query active 5s / idle 30s, livemap player 5s / entity 30s, poiscan refresh 4h. Existing configs that explicitly set old keys keep working — Lua defaults fill missing sections.
+- **Per-writer enable flags + interval overrides.** `[query] enabled / interval_ms / idle_interval_ms`, `[livemap] enabled / player_interval_ms / entity_interval_ms`, and `[poiscan] enabled / refresh_seconds` are now honored in `windrose_plus.json`. Constrained hosts (low-tier shared, single-vCore slices) can disable individual writers to drop the per-tick game-thread cost while keeping RCON, admin commands, multipliers, and the mods loader running. Defaults: query active 5s / idle 30s, livemap player 5s / entity 30s, poiscan refresh 4h. Existing configs that explicitly set old keys keep working — Lua defaults fill missing sections.
 
 ### Changed
 
@@ -866,7 +866,7 @@ Issue [#4](https://github.com/HumanGenome/WindrosePlus/issues/4) (per-level stat
 
 ### Fixed
 
-- **"Encoding errors" on Windows PowerShell 5.1** (the shell still shipped by default on Windows and on Nitrado hosts). Several bundled scripts and installer output contained em-dash characters in UTF-8 files without a byte-order-mark. Without a BOM, Windows PowerShell falls back to the legacy ANSI codepage and mangles those bytes into parse or display errors — the symptom some users worked around by manually swapping `powershell` for `pwsh` in their launchers. All bundled `.ps1` files now ship with a UTF-8 BOM so both `powershell` (5.1) and `pwsh` (7+) parse them correctly.
+- **"Encoding errors" on Windows PowerShell 5.1** (the shell still shipped by default on Windows and on some hosts). Several bundled scripts and installer output contained em-dash characters in UTF-8 files without a byte-order-mark. Without a BOM, Windows PowerShell falls back to the legacy ANSI codepage and mangles those bytes into parse or display errors — the symptom some users worked around by manually swapping `powershell` for `pwsh` in their launchers. All bundled `.ps1` files now ship with a UTF-8 BOM so both `powershell` (5.1) and `pwsh` (7+) parse them correctly.
 - **JSON output from the PAK builder had a BOM on 5.1 but not on 7.** `Set-Content -Encoding UTF8` means "with BOM" on Windows PowerShell and "no BOM" on PowerShell 7 — a long-standing platform gotcha that made PAK contents subtly differ between shells. All JSON writes now emit BOM-less UTF-8 regardless of which shell runs them.
 
 ### Changed
