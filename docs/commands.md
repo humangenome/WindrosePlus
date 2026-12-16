@@ -1,8 +1,6 @@
-# Windrose+ Command Reference
+# Windrose+ command reference
 
-All commands are executed via RCON. Console commands are not supported (HookProcessConsoleExec crashes Windrose dedicated servers).
-
-
+Type these in the dashboard's console, or send them to [`POST /api/rcon`](#post-apircon). They don't work in the server's own window. The `wp.` in front is optional: `status` runs `wp.status`.
 
 ---
 
@@ -39,7 +37,7 @@ Usage: wp.status
 Show server status including player count, all multipliers, and version.
 
 Multipliers marked `(disabled)` are stored but not applied: the PAK builder skips
-them because patching those values corrupts character saves. See
+them because changing those values can corrupt character saves. See
 [Multipliers](config-reference.md#multipliers).
 
 ```
@@ -57,7 +55,7 @@ Crop speed: 2x (disabled)
 Weight: 5x (disabled)
 Cooking speed: 1x
 Harvest yield: 2x
-Windrose+ v1.3.25
+Windrose+ v1.3.31
 ```
 
 ### wp.version
@@ -70,7 +68,7 @@ Usage: wp.version
 
 ```
 > wp.version
-Windrose+ v1.3.16
+Windrose+ v1.3.31
 ```
 
 ### wp.config
@@ -155,10 +153,10 @@ Config reloaded
 
 ### wp.players
 
-List all online players with their world positions. Each entry shows the
-actor ID (canonical, used by other commands like `wp.tp`) followed by the
-player's display name in parentheses when known. When Windrose exposes
-`PlayerState.PlayerId`, it also shows a session-local `player:<id>` token.
+List the online players with their world positions. Each line shows the
+player's actor ID, the display name in parentheses when known, and a
+`player:<id>` token when the game gives one. Commands that take a player
+accept any of the three.
 
 ```
 Usage: wp.players
@@ -171,9 +169,8 @@ Online (2):
   2. BP_R5Character_C_2147418362 (CaptainMorgan) [player:17] @ 6200, 1100, 85
 ```
 
-The `player:<id>` token is only stable for the live session. It is useful for
-targeting one of two online players with the same display name, but it is not a
-persistent Steam ID.
+The `player:<id>` token lasts until the player leaves. Use it to pick one of two
+players with the same name. It is not a Steam ID.
 
 ### wp.pos
 
@@ -218,7 +215,7 @@ HumanGenome:
 
 ### wp.playerinfo
 
-Consolidated player info showing position, health, alive status, and session time. Accepts `[player]` argument.
+Everything the server knows about one or all players: session time, position, health, stamina, stats, combat values, talents and stat upgrades. A line is left out when the game gives no value for it. Accepts `[player]` argument.
 
 ```
 Usage: wp.playerinfo [player]
@@ -228,9 +225,14 @@ Usage: wp.playerinfo [player]
 > wp.playerinfo HumanGenome
 HumanGenome  (BP_R5Character_C_2147418445)
   Player ID: 12
-  Position: 14520, -8340, 150
+  Session:   2h 15m
+  Position:  14520, -8340, 150
   Status:    Alive
-  Vitals:    HP 85/100
+  Vitals:    HP 85/100   Stamina 72/100
+  Stats:     Str   10  Agi    5  Prec   8
+             Mas    3  Vit   12  End    6
+  Combat:    Attack 240   Defense 90   Crit 5.0%
+  Progress:  6 talents   11 stat upgrades
 ```
 
 ### wp.playtime
@@ -251,7 +253,7 @@ CaptainMorgan: 0h 42m
 
 Record a stat/talent compensation note in `windrose_plus_data\stat_grants_queue.log`.
 
-This is audit-only. It does **not** change the character in-game and it does not repair `RewardLevel < CurrentLevel` crashes. Use the dashboard Character Repair page for the known progression-drift repair workflow.
+It only writes a note. It does **not** change the character in game, and it does not fix a character that crashes the server on join (`RewardLevel < CurrentLevel` in the game's log). For that, use **Repair character save** in the dashboard.
 
 ```
 Usage: wp.givestats <player> <stat_count> [talent_count]
@@ -264,9 +266,11 @@ Recorded audit note: HumanGenome +3 stat +2 talent. This doesn't change the char
 
 ### Moderation (wp.kick / wp.ban / wp.unban / wp.listbans)
 
-These four commands are handled by the `WindrosePlusNative` C++ mod, not by Lua. Windrose+ writes the request to `windrose_plus_data\wpn_command.txt` and the native mod picks it up on the game thread within about a second. The ban list lives in `windrose_plus_data\wpn_bans.txt` and is re-checked on a timer, so a banned name is removed again if it rejoins.
+**Kick and ban don't work on a normal install yet.** A C++ mod, `WindrosePlusNative`, carries these four commands out, and the installer has not switched it on since v1.3.15. It stays off until it can kick a player cleanly: in a contributor's test the kicked player's game reported broken save files ([#134](https://github.com/HumanGenome/WindrosePlus/pull/134)).
 
-`WindrosePlusNative` is **not installed or enabled by the installer as of v1.3.16** while it is revalidated against the current Windrose dedicated-server build. Without it, `wp.kick` / `wp.ban` / `wp.unban` change nothing and answer `Kick and ban aren't available on this server, so Alice wasn't kicked.` (or `banned` / `unbanned`), and `wp.listbans` reads an empty list. Windrose+ counts the mod as present when UE4SS would load it: `ue4ss\Mods\WindrosePlusNative\dlls\main.dll` exists and either `enabled.txt` is in that folder or `mods.txt` has `WindrosePlusNative : 1`. The examples below are the answers with the mod present. Confirm a kick took effect with `wp.players`.
+Without the mod, `wp.kick` / `wp.ban` / `wp.unban` change nothing and answer `Kick and ban aren't available on this server, so Alice wasn't kicked.` (or `banned` / `unbanned`), and `wp.listbans` reads an empty list. Windrose+ counts the mod as present when UE4SS would load it: `ue4ss\Mods\WindrosePlusNative\dlls\main.dll` exists and either `enabled.txt` is in that folder or `mods.txt` has `WindrosePlusNative : 1`.
+
+With the mod, Windrose+ writes the request to `windrose_plus_data\wpn_command.txt` and the mod picks it up within about a second. The ban list is `windrose_plus_data\wpn_bans.txt`, one name per line, and is checked again on a timer, so a banned name is removed if it rejoins. The examples below are the answers with the mod present. Check with `wp.players` that a kick worked.
 
 #### wp.kick
 
@@ -433,7 +437,7 @@ Memory usage:
 
 ### wp.doctor
 
-Show a support snapshot with runtime capabilities, module load state, feature flags, player/controller health, and config warnings.
+A summary to paste into a bug report: version, uptime, players, what the UE4SS build offers, which modules loaded, which features are on, and settings warnings.
 
 ```
 Usage: wp.doctor
@@ -442,11 +446,12 @@ Usage: wp.doctor
 ```
 > wp.doctor
 Windrose+ doctor:
-  Version: 1.1.12
+  Version: 1.3.31
   Mode: active
   Uptime: 0h 42m
-  Players: 2 active, 1 zombie, 2 cached
-  PlayerControllers: 3
+  Players: 2 active, 0 zombie, 2 cached
+  PlayerControllers: 2
+  Last Player: 0h 0m ago
 
 Runtime:
   LoopAsync: yes
@@ -454,13 +459,32 @@ Runtime:
   RegisterHook: yes
   RestartMod: yes
 
+Modules:
+  Config: OK
+  Admin: OK
+  Query: OK
+  RCON: OK
+  LiveMap: OK
+  MapGen: OK
+  POIScan: OK
+  Mods: OK
+
+Features:
+  RCON: enabled
+  Query: enabled
+  LiveMap: enabled
+  POIScan: enabled
+  Query intervals: 5000ms active / 30000ms idle
+  LiveMap intervals: 5000ms players / 30000ms entities
+  Mods loaded: 1
+
 Warnings:
   - stack_size is set to 5x, but Windrose+ doesn't apply it in this version.
 ```
 
 ### wp.connections
 
-Show network connection info including active players, zombie controllers, server mode, and time since last player.
+Show how many players are connected, the server mode, and how long ago the last player was seen. "Zombie Controllers" are connections the game still holds after the player has gone.
 
 ```
 Usage: wp.connections
@@ -489,7 +513,7 @@ or the session-local `player:<id>` token.
 Usage: wp.speed [player] <multiplier>
 ```
 
-Multiplier range: 0 to 20. Default is 1.0.
+Multiplier range: 0 to 20. `1.0` is normal. The speed stays on after the player respawns, until you set `1.0` or the server restarts. `wp.jump` and `wp.gravity` work the same way.
 
 ```
 > wp.speed 2.0
@@ -513,7 +537,7 @@ Set the jump-height multiplier (`JumpZVelocity`) for one or all players. Same pl
 Usage: wp.jump [player] <multiplier>
 ```
 
-`1.0` is normal, `2.0` is double height.
+Multiplier range: 0.1 to 20. `1.0` is normal, `2.0` is double.
 
 ```
 > wp.jump 2.0
@@ -531,7 +555,7 @@ Set the gravity multiplier (`CharacterMovement.GravityScale`) for one or all pla
 Usage: wp.gravity [player] <multiplier>
 ```
 
-`1.0` is normal, `0.3` is moon gravity.
+Multiplier range: 0 to 10. `1.0` is normal, `0.3` is moon gravity.
 
 ```
 > wp.gravity 0.3
@@ -569,7 +593,7 @@ These commands are hidden from `wp.help` by default. Use `wp.help all` to see th
 
 ### wp.inspect
 
-Inspect a UE4 object type -- shows instance count and full names of the first 3 instances.
+Show how many instances of a UE4 object type exist, and the full names of the first 3.
 
 ```
 Usage: wp.inspect <TypeName>
@@ -699,15 +723,16 @@ R5BuildingCenterStorageComponent functions matching "transfer":
 
 ### wp.peek
 
-Read a single property on the first valid instance of a type, dereferencing through the common wrapper shapes UE4SS returns. Players' network addresses and account IDs are left out of the answer unless `show_player_ids` is `true` in the [debug settings](config-reference.md#debug). The web dashboard and `POST /api/rcon` refuse this command (HTTP 403), because it can read players' account IDs. A tool on the server itself can still run it through the command files in `windrose_plus_data\rcon`.
+Read a single property on the first valid instance of a type. The answer starts with the raw value; for an object it also lists the text, class and sub-fields UE4SS can read from it. Players' network addresses and account IDs are left out of the answer unless `show_player_ids` is `true` in the [debug settings](config-reference.md#debug). The web dashboard and `POST /api/rcon` refuse this command (HTTP 403), because it can read players' account IDs. A tool on the server itself can still run it through the command files in `windrose_plus_data\rcon`.
 
 ```
 Usage: wp.peek <TypeName> <PropertyName>
 ```
 
 ```
-> wp.peek R5PlayerState PlayerNamePrivate
-R5PlayerState.PlayerNamePrivate = HumanGenome
+> wp.peek R5PlayerState PlayerId
+R5PlayerState.PlayerId:
+  raw       = 12
 ```
 
 ### wp.modreload
@@ -731,7 +756,7 @@ The Sea Chart is built in two steps: the `HeightmapExporter` C++ mod exports the
 
 ### wp.mapexport
 
-Export the live world's terrain and rebuild the Sea Chart tiles when the export finishes. Use it after switching worlds by hand, or when the chart shows islands that are not in your world.
+Export the live world's terrain and rebuild the Sea Chart tiles when the export finishes. Run it while a player is online: Windrose loads the world when the first player joins. Use it after switching worlds by hand, or when the chart shows islands that are not in your world.
 
 ```
 Usage: wp.mapexport
@@ -752,10 +777,8 @@ Usage: wp.mapgen
 
 ```
 > wp.mapgen
-Tile rebuild requested. The dashboard regenerates the Sea Chart in the background (about a minute); refresh the page when windrose_plus_data\map_generation_status.json says complete.
+Rebuilding the Sea Chart. It takes about a minute: reload the page when windrose_plus_data\map_generation_status.json says complete.
 ```
-
-Before v1.3.18, `wp.mapgen` only wrote a landscape diagnostic (`terrain_probe.json`) and did not touch the tiles. That diagnostic is now the hidden debug command `wp.mapprobe`.
 
 ### wp.mapprobe
 
@@ -768,12 +791,13 @@ Usage: wp.mapprobe
 ### wp.nativeprobe
 
 Hidden debug command that triggers the experimental `WindroseNativeProbe` C++
-mod. The native probe is not auto-enabled by the installer; only enable it on a
-non-production test server when collecting runtime research data.
-It writes a read-only runtime reflection dump to
-`windrose_plus_data/native_probe.json`. The JSON includes a full lightweight
-`classIndex` for every matching class and a priority-ordered detailed `classes`
-array for R5, player, inventory, storage, item, chat, and network research.
+mod. The mod is not in the release zip: `WindroseNativeProbe.dll` is a separate
+download on the [release page](https://github.com/HumanGenome/WindrosePlus/releases).
+Use it only on a test server.
+It writes a read-only dump of the game's classes to
+`windrose_plus_data\native_probe.json`: a `classIndex` of every matching class,
+and a detailed `classes` array for R5, player, inventory, storage, item, chat
+and network research.
 
 ```
 Usage: wp.nativeprobe
@@ -781,14 +805,14 @@ Usage: wp.nativeprobe
 
 ```
 > wp.nativeprobe
-Native probe requested. Check windrose_plus_data\native_probe.json after a few seconds.
+Native probe requested. Check windrose_plus_data\native_probe.json after a few seconds. Requires the experimental WindroseNativeProbe C++ mod to be manually enabled.
 ```
 
 ---
 
-## HTTP API Endpoints
+## HTTP API endpoints
 
-The web dashboard exposes a REST API for external tools and integrations. Dashboard, admin, config, repair, and RCON endpoints need the RCON password: either the session cookie from logging in to the dashboard, or the password in an `X-RCON-Password` header (scripts and other tools). `POST /api/rcon` also accepts it as a `password` field in the JSON body. Ten wrong passwords from one address within five minutes block that address for the rest of the five minutes (HTTP 429). Requests from the server machine itself need the password too unless `server.trust_loopback` is set (see the config reference). `/api/health` is public for monitoring. Catalog assets are public because they contain generic game data, not player or admin data. The map-only public endpoints are available only when `livemap.public.enabled` is true in `windrose_plus.json`, and public runtime-overlay access follows the same public-map token rules.
+The dashboard has a REST API for your own tools. Dashboard, admin, config, repair, and RCON endpoints need the RCON password: either the session cookie from logging in to the dashboard, or the password in an `X-RCON-Password` header (scripts and other tools). `POST /api/rcon` also accepts it as a `password` field in the JSON body. Ten wrong passwords from one address within five minutes block that address for the rest of the five minutes (HTTP 429). Requests from the server machine itself need the password too unless [`server.trust_loopback`](config-reference.md#server) is set. `/api/health` is public for monitoring. Catalog assets are public because they contain generic game data, not player or admin data. The public map endpoints work only when `livemap.public.enabled` is `true` in `windrose_plus.json`.
 
 Logging in (`POST /login` with a form field `password`) sets a cookie named `wp_session_<port>`, for example `wp_session_8780`, valid for 24 hours. Each dashboard on a machine has its own cookie, so being logged in to two servers on one address works. Changing the RCON password logs everyone out; `/logout` clears the cookie in that browser. A `POST` logged in by the cookie alone must be sent as `application/json` (the console) or `application/zip` (character repair), which keeps another web page from posting commands with your cookie; the `X-RCON-Password` header has no such rule. Request bodies have limits: 8 KB for the login, 64 KB for a console command, both sent within 10 seconds; larger requests get HTTP 413.
 
@@ -806,13 +830,13 @@ Logging in (`POST /login` with a form field `password`) sets a cookie named `wp_
 | GET | `/api/public/pois` | No (if enabled) | POI scanner markers for the public map. Same public-map rules. |
 | GET | `/api/public/livemap` | No (if enabled) | Public player/creature map positions. Same public-map config/token rules as `/public-map`. |
 | GET | `/api/public/mapinfo` | No (if enabled) | Public map coordinate metadata. Same public-map config/token rules as `/public-map`. |
-| GET | `/api/public/runtime-overlay` | No (if enabled) | Public optional live save-state overlay for the Sea Chart. Same public-map config/token rules as `/public-map`. |
+| GET | `/api/public/runtime-overlay` | No (if enabled) | The same overlay file as `/api/runtime-overlay`, for the public map. Same public-map config/token rules as `/public-map`. |
 | GET | `/api/status` | Yes | Server status: player list, multipliers, server info |
 | GET | `/api/livemap` | Yes | Live map data: player positions, mobs, resource nodes |
 | GET | `/api/pois` | Yes | POI scanner markers |
 | GET | `/livemap/tiles/{z}/{x}-{y}.png` | Yes | Sea Chart tiles. Asked for with `?v=<tileset_id>` from `map_coords.json`, they may be cached for a day |
 | GET | `/api/terrain_height?x={x}&y={y}` | Yes | Ground height at a world position, from the exported heightmap (used by click-to-teleport) |
-| GET | `/api/runtime-overlay` | Yes | Optional live save-state overlay for the chests, buildings, saved player positions, explored areas and quest flags layers. |
+| GET | `/api/runtime-overlay` | Yes | Extra Sea Chart layers (chests, buildings, saved player positions, explored areas, quest flags) from `windrose_plus_data\runtime_overlay.json`. Windrose+ does not write that file: an add-on or tool of your own can. 404 without it. |
 | GET | `/api/config` | Yes | Current config (RCON password masked) |
 | GET | `/api/commands` | Yes | Live command catalog for console autocomplete, sourced from the Lua side via `windrose_plus_data/commands.json`. |
 | GET | `/api/pak-status` | Yes | Generated PAK status, stale-config detection, and recent CurveTable patch summary. |
@@ -831,12 +855,11 @@ Windrose dedicated servers don't answer standard server queries, so external too
     "name": "My Windrose Server",
     "game": "Windrose",
     "version": "0.10.0.9.32",
-    "windrose_plus": "1.3.22",
+    "windrose_plus": "1.3.31",
     "invite_code": "a1b2c3d4",
     "password_protected": false,
     "max_players": 10,
-    "player_count": 2,
-    "game_port": 7777
+    "player_count": 2
   },
   "players": [
     { "name": "HumanGenome", "player_id": 12, "session_id": "player:12", "actor_id": "BP_R5Character_C_2147418445", "alive": true, "x": 14520, "y": -8340 },
@@ -851,11 +874,11 @@ Windrose dedicated servers don't answer standard server queries, so external too
 }
 ```
 
-`player_id` / `session_id` are server-local live-session identifiers from Windrose's `PlayerState.PlayerId`. They are useful for disambiguating two online players with the same display name, but they are not persistent Steam IDs and should not be used for permanent bans.
+`player_id` and `session_id` last until the player leaves. They tell apart two players with the same name. They are not Steam IDs, so don't use them for permanent bans.
 
 ### POST /api/rcon
 
-Execute a command via the RCON interface. `wp.peek` and `wp.probe_player` are refused here (HTTP 403), because they can read players' account IDs. A tool on the server itself can still run them through the command files in `windrose_plus_data\rcon`.
+Run a console command. An answer can take up to 25 seconds; after that you get HTTP 504. `wp.peek` and `wp.probe_player` are refused here (HTTP 403), because they can read players' account IDs. A tool on the server itself can still run them through the command files in `windrose_plus_data\rcon`.
 
 **Request body** (JSON):
 ```json
@@ -869,12 +892,12 @@ Execute a command via the RCON interface. `wp.peek` and `wp.probe_player` are re
 ```json
 {
     "status": "ok",
-    "message": "Players: 3\nLoot: 2x\nXP: 3x\nWindrose+ v1.3.16"
+    "message": "Players: 3\nLoot: 2x\nXP: 3x\nWindrose+ v1.3.31"
 }
 ```
 
-From a script:
+From a batch file or the Command Prompt:
 
-```
+```bat
 curl -X POST http://localhost:8780/api/rcon -H "X-RCON-Password: your_rcon_password" -H "Content-Type: application/json" -d "{\"command\": \"wp.status\"}"
 ```
