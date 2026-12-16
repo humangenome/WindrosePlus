@@ -52,7 +52,7 @@ Run commands from your browser with autocomplete: see who's online, read server 
 - **XP and loot multipliers:** XP, loot, crafting cost, cooking speed and harvest yield, in one file ([Settings](#settings)).
 - **2,400+ server settings:** player stats, weapons, food, gear, creatures, co-op scaling, swimming and rest bonuses ([full list](docs/config-reference.md)).
 - **Player count for bots and monitoring tools:** the player list and server status at `/api/status`, updated every 5 seconds (every 30 with nobody online) ([example](docs/commands.md#get-apistatus)). Windrose servers still don't show up in server browsers.
-- **Character repair:** fix a character that crashes the server on join because of Windrose's progression bug. Upload a zip of the save folder and download the repaired copy.
+- **Character repair:** fix a character that crashes the server on join because of Windrose's progression bug. Upload a zip of the player's save folder and download the repaired copy. It reads the game's older `RocksDB` saves, not the `RocksDB_v2` saves the game has made since version 0.10.0.5.120.
 - **Lua mods:** add commands, scheduled tasks and player join and leave hooks ([scripting guide](docs/scripting-guide.md)).
 - **Activity log:** joins, leaves, console commands and config changes, one line of JSON per event ([format](docs/scripting-guide.md#activity-log)).
 
