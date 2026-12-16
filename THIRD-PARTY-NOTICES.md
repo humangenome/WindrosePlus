@@ -1,8 +1,8 @@
 # Third-party notices
 
-Windrose+ is MIT licensed ([LICENSE](LICENSE)). The release zip also carries parts made by others, each under its own licence. Each licence text ships in the zip next to the part it covers.
+Windrose+ is MIT licensed ([LICENSE](LICENSE)). The release zip also carries parts made by others, each under its own license. Each license text ships in the zip next to the part it covers.
 
-| Part | In the release zip | Licence | Licence text |
+| Part | In the release zip | License | License text |
 |---|---|---|---|
 | [repak](https://github.com/trumank/repak) | `tools/bin/repak.exe` | MIT or Apache-2.0 | `tools/bin/LICENSE-repak-MIT.txt`, `tools/bin/LICENSE-repak-APACHE.txt` |
 | [retoc](https://github.com/trumank/retoc) | `tools/bin/retoc.exe` | MIT | `tools/bin/LICENSE-retoc.txt` |
