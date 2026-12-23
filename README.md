@@ -1,6 +1,6 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/windroseplus-landscape-dark.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/windroseplus-landscape-dark-v2.png">
     <img src="docs/brand/windroseplus-landscape.png" alt="Windrose+" width="550">
   </picture>
 </p>
